@@ -41,10 +41,10 @@ cargo install --locked --path llm && cargo install --locked --path comfyui
 ```
 
 Afterwards you can call `runpod-llm` and `runpod-comfyui` directly from any
-directory without keeping the clone around. Each `cargo install --path <plugin>
---locked` call installs into Cargo's `~/.cargo/bin` (add `--root ~/.local` to
-each install to put the binaries into `~/.local/bin` instead); whichever folder
-you use must be in your `PATH`.
+directory without keeping the clone around. Each
+`cargo install --locked --path <plugin>` call installs into Cargo's
+`~/.cargo/bin` (add `--root ~/.local` to each install to put the binaries into
+`~/.local/bin` instead); whichever folder you use must be in your `PATH`.
 
 ## Dry-run examples
 
