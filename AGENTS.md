@@ -19,7 +19,7 @@ needed — no local Bash, Python, `runpodctl`, `jq` or `curl` for deployments.
   provider-side stop, not a deletion. Live actions need `--account` and
   `--confirm`; use `--dry-run` first.
 - **No personal profiles in this shared repo.** Only the generic examples
-  (`llm/conf/example-vllm`, `comfyui/conf/4090`) live here. Personal profiles,
+  (`llm/example/conf/example-vllm`, `comfyui/example/conf/4090`) live here. Personal profiles,
   volumes, measurements and credentials belong in a private workspace or
   private repository.
 - **A network volume is bound exclusively to one pod.** Never run profiles that
@@ -31,10 +31,10 @@ needed — no local Bash, Python, `runpodctl`, `jq` or `curl` for deployments.
 
 - `Cargo.toml` — Cargo workspace with members `llm` and `comfyui`.
 - `llm/` — LLM plugin (`runpod.llm`): `runpod-plugin.toml`, example profile
-  `conf/example-vllm/`, provider template, Rust crate and CLI tests.
+  `example/conf/example-vllm/`, provider template, Rust crate and CLI tests.
 - `comfyui/` — ComfyUI plugin (`runpod.comfyui`): `runpod-plugin.toml`, example
-  profile `conf/4090/` with model manifest and workflows, Rust crate and CLI
-  tests.
+  profile `example/conf/4090/` with model manifest and workflows, Rust crate
+  and CLI tests.
 - `README.md` — shared overview, standalone setup and plugin/workspace model.
 - `docs/LLM.md`, `docs/COMFYUI.md` — detailed CLI guides per plugin.
 - `tools/` — local checks mirrored by `.github/workflows/ci.yml`.
@@ -59,12 +59,12 @@ cargo build --release --locked
 cargo fmt --check
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
-./target/release/runpod-llm --root llm profiles list
-./target/release/runpod-llm --root llm doctor
-./target/release/runpod-llm --root llm start --profile example-vllm --dry-run
-./target/release/runpod-comfyui --root comfyui profiles list
-./target/release/runpod-comfyui --root comfyui doctor
-./target/release/runpod-comfyui --root comfyui start --profile 4090 --dry-run
+./target/release/runpod-llm --root llm/example profiles list
+./target/release/runpod-llm --root llm/example doctor
+./target/release/runpod-llm --root llm/example start --profile example-vllm --dry-run
+./target/release/runpod-comfyui --root comfyui/example profiles list
+./target/release/runpod-comfyui --root comfyui/example doctor
+./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
 ```
 
 ## Code conventions

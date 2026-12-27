@@ -19,8 +19,10 @@ folders and workspaces; using Cockpit is optional.
 | `llm/` | `runpod.llm` | `runpod-llm` | `example-vllm` — vLLM serving `Qwen/Qwen2.5-7B-Instruct` on RTX 4090, 60 GB volume | Local OpenAI-compatible LLMs with Ollama, llama.cpp, Strata or vLLM profiles |
 | `comfyui/` | `runpod.comfyui` | `runpod-comfyui` | `4090` — RTX 4090 24 GB, FLUX.2 Klein, Z-Image Turbo, MiniMax H3, 100 GB volume | ComfyUI images and short videos with audio |
 
-Each plugin folder contains its own `runpod-plugin.toml`, profiles under `conf/`,
-and the Rust crate for its CLI. The examples contain neutral values and no
+Each plugin folder contains its own `runpod-plugin.toml`, the Rust crate for its
+CLI, and a complete, immediately usable example profile workspace under
+`example/conf/` (`llm/example/conf/example-vllm/`,
+`comfyui/example/conf/4090/`). The examples contain neutral values and no
 credentials. Before every live start, verify GPU, location, volume name and
 models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 
@@ -52,12 +54,12 @@ Inside the repository checkout, both examples can be validated locally without a
 Runpod account, API key or cloud costs:
 
 ```sh
-runpod-llm --root llm profiles list
-runpod-llm --root llm doctor
-runpod-llm --root llm start --profile example-vllm --dry-run
-runpod-comfyui --root comfyui profiles list
-runpod-comfyui --root comfyui doctor
-runpod-comfyui --root comfyui start --profile 4090 --dry-run
+runpod-llm --root llm/example profiles list
+runpod-llm --root llm/example doctor
+runpod-llm --root llm/example start --profile example-vllm --dry-run
+runpod-comfyui --root comfyui/example profiles list
+runpod-comfyui --root comfyui/example doctor
+runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
 ```
 
 The dry run checks profile syntax and required settings only; it does not contact
@@ -65,26 +67,34 @@ Runpod and is not a live cost estimate.
 
 ## vLLM setup (LLM plugin)
 
-Keep your own profiles in a separate workspace and point `runpod-llm` at it with
-`--root`. The minimal standalone layout for a vLLM profile is:
+The repository ships `llm/example/conf/example-vllm/` as a complete, valid
+example profile — that is exactly what the dry-run command above uses directly
+with `--root llm/example --profile example-vllm`. It contains:
 
-```text
-~/Projects/runpod/llm/
-└── conf/
-    └── my-vllm/
-        ├── config.env
-        └── vllm-models.txt
-```
+- `config.env` — vLLM on RTX 4090 (24 GB) in `EU-RO-1`, network volume
+  `example-vllm-volume` (60 GB), pod `example-vllm`, template `runpod-torch-v280`,
+  port 8080, context length 8192, loopback base URL `http://127.0.0.1:8180` for
+  the local SSH tunnel and a 4-hour provider-side stop guard.
+- `vllm-models.txt` — manifest for `Qwen/Qwen2.5-7B-Instruct`; all listed files
+  are downloaded flat into `VLLM_MODEL_DIR` on the network volume.
 
-Copy the generic vLLM example into that workspace:
+Copy the complete example into your own workspace so you can edit it freely:
 
 ```sh
-mkdir -p ~/Projects/runpod/llm/conf/my-vllm
-cp llm/conf/example-vllm/config.env ~/Projects/runpod/llm/conf/my-vllm/
-cp llm/conf/example-vllm/vllm-models.txt ~/Projects/runpod/llm/conf/my-vllm/
+mkdir -p ~/Projects/runpod/llm
+cp -r llm/example/conf ~/Projects/runpod/llm/
 ```
 
-Edit `~/Projects/runpod/llm/conf/my-vllm/config.env`:
+The workspace now contains `conf/example-vllm/` and is immediately valid:
+
+```sh
+runpod-llm --root ~/Projects/runpod/llm profiles list
+runpod-llm --root ~/Projects/runpod/llm doctor
+runpod-llm --root ~/Projects/runpod/llm start --profile example-vllm --dry-run
+```
+
+Optionally rename `~/Projects/runpod/llm/conf/example-vllm/` to your own profile
+name and adjust `config.env` before a live start:
 
 - `VOLUME_NAME`, `VOLUME_SIZE_GB` and `DATA_CENTER_ID` select the network volume
   and region.
@@ -96,14 +106,6 @@ Edit `~/Projects/runpod/llm/conf/my-vllm/config.env`:
 - `VLLM_OPENCODE_BASEURL="http://127.0.0.1:8180"` makes `start` set up a local
   SSH tunnel.
 
-Validate and later manage this workspace directly with the installed binary:
-
-```sh
-runpod-llm --root ~/Projects/runpod/llm profiles list
-runpod-llm --root ~/Projects/runpod/llm doctor
-runpod-llm --root ~/Projects/runpod/llm start --profile my-vllm --dry-run
-```
-
 The standalone profile needs no local scripts, Bash, Python or Cockpit. A
 `runpod-plugin.toml` in the workspace is only required if the same folder should
 also be registered in Runpod Cockpit; if you add it, keep the source plugin ID
@@ -114,10 +116,10 @@ See the [LLM guide](docs/LLM.md) for all keys and commands.
 
 ## ComfyUI setup (ComfyUI plugin)
 
-The repository ships `comfyui/conf/4090/` as a complete, valid example profile —
-that is exactly what the dry-run command above uses directly with
-`--root comfyui --profile 4090`. It contains everything needed for a working
-profile:
+The repository ships `comfyui/example/conf/4090/` as a complete, valid example
+profile — that is exactly what the dry-run command above uses directly with
+`--root comfyui/example --profile 4090`. It contains everything needed for a
+working profile:
 
 - `config.env` — RTX 4090 (24 GB) in `EU-RO-1`, `SECURE` cloud, network volume
   `comfyui-volume` (100 GB), pod `comfyui-prebuilt`, ComfyUI CUDA 12.8 template
@@ -135,34 +137,25 @@ profile:
   `z-image-turbo-txt2img.json`.
 
 You can use that example directly from the checkout (`runpod-comfyui --root
-comfyui ... --profile 4090`), or copy it into your own workspace under a new
-profile name and adjust the resources and models. The example uses neutral
-resource names, but live starts download large models and cost money — review
-GPU, volume, location and licenses before starting. Details for each model and
-workflow are in the [ComfyUI guide](docs/COMFYUI.md).
-
-The ComfyUI plugin uses the same workspace model. A standalone profile folder
-contains its config, model manifest and workflows:
-
-```text
-~/Projects/runpod/comfyui/
-└── conf/
-    └── my-comfyui/
-        ├── config.env
-        ├── models.txt
-        └── workflows/
-```
-
-Copy the generic RTX 4090 example into that workspace:
+comfyui/example ... --profile 4090`), or copy it into your own workspace so you
+can edit it freely:
 
 ```sh
-mkdir -p ~/Projects/runpod/comfyui/conf/my-comfyui
-cp comfyui/conf/4090/config.env ~/Projects/runpod/comfyui/conf/my-comfyui/
-cp comfyui/conf/4090/models.txt ~/Projects/runpod/comfyui/conf/my-comfyui/
-cp -R comfyui/conf/4090/workflows ~/Projects/runpod/comfyui/conf/my-comfyui/
+mkdir -p ~/Projects/runpod/comfyui
+cp -r comfyui/example/conf ~/Projects/runpod/comfyui/
 ```
 
-Edit `~/Projects/runpod/comfyui/conf/my-comfyui/config.env`:
+The workspace now contains `conf/4090/` with `config.env`, `models.txt` and
+`workflows/`, and is immediately valid:
+
+```sh
+runpod-comfyui --root ~/Projects/runpod/comfyui profiles list
+runpod-comfyui --root ~/Projects/runpod/comfyui doctor
+runpod-comfyui --root ~/Projects/runpod/comfyui start --profile 4090 --dry-run
+```
+
+Optionally rename `~/Projects/runpod/comfyui/conf/4090/` to your own profile name
+and adjust its `config.env`:
 
 - `VOLUME_NAME`, `VOLUME_SIZE_GB`, `DATA_CENTER_ID`, `GPU_ID`, `TEMPLATE_ID` and
   `CLOUD_TYPE` select the pod and its network volume. A volume is bound to one
@@ -173,13 +166,9 @@ Edit `~/Projects/runpod/comfyui/conf/my-comfyui/config.env`:
 - `COMFYUI_WORKFLOWS_DIR` receives the JSON workflows from `workflows/` so they
   appear in the ComfyUI sidebar under **Workflows → User**.
 
-Validate and later manage this workspace with the installed binary:
-
-```sh
-runpod-comfyui --root ~/Projects/runpod/comfyui profiles list
-runpod-comfyui --root ~/Projects/runpod/comfyui doctor
-runpod-comfyui --root ~/Projects/runpod/comfyui start --profile my-comfyui --dry-run
-```
+The example uses neutral resource names, but live starts download large models
+and cost money — review GPU, volume, location and licenses before starting.
+Details for each model and workflow are in the [ComfyUI guide](docs/COMFYUI.md).
 
 As with the LLM plugin, `runpod-plugin.toml` is optional for CLI-only use and
 required only for Cockpit registration; keep the same plugin ID
@@ -192,21 +181,22 @@ Runpod Cockpit separates two folders:
 
 | Role | Example | Purpose |
 |---|---|---|
-| **Plugin source** | `~/.runpod-cockpit/plugins/llm` (copy or clone of `runpod-plugins/llm`) | Ships `runpod-plugin.toml`, the generic example and optional templates. Safe to update or replace from Git. |
-| **Workspace** | `~/Projects/runpod/llm` | Holds your personal, editable profiles and is used as the CLI root (`--root`). Not overwritten by plugin updates. |
+| **Plugin source** | `~/.runpod-cockpit/plugins/llm` (copy or clone of `runpod-plugins/llm`) | Ships `runpod-plugin.toml`, the complete example under `example/conf/` and optional templates. Safe to update or replace from Git. |
+| **Workspace** | `~/Projects/runpod/llm` | Holds your personal, editable profiles in `conf/` and is used as the CLI root (`--root`). Not overwritten by plugin updates. |
 
 The same applies to `runpod-plugins/comfyui` and `~/Projects/runpod/comfyui`. In
 Cockpit, open **Profiles → Add plugin**, select the plugin subfolder containing
 `runpod-plugin.toml`, then choose the workspace. Setup does not start a pod.
 
 When Cockpit sets up an **empty** workspace, it atomically copies only native
-data from the source: `runpod-plugin.toml`, root `config.env`, profile
-`config.env` files, model manifests (`*models.txt` and referenced manifests),
-workflows (`workflows/**/*.json`) and public root
-`opencode-provider*.json.j2` templates. Scripts, legacy files, `.env`,
-`.active-conf`, tunnel state, batches and secrets are never copied. A non-empty
-workspace is reused unchanged if its `runpod-plugin.toml` has the same plugin ID
-and it contains at least one valid profile.
+data from the source: `runpod-plugin.toml`, the example profiles from
+`example/conf/` (placed into the workspace `conf/`), root `config.env`, model
+manifests (`*models.txt` and referenced manifests), workflows
+(`workflows/**/*.json`) and public root `opencode-provider*.json.j2` templates.
+Scripts, legacy files, `.env`, `.active-conf`, tunnel state, batches and secrets
+are never copied. A non-empty workspace is reused unchanged if its
+`runpod-plugin.toml` has the same plugin ID and it contains at least one valid
+profile.
 
 ## Live start and stop
 
@@ -222,20 +212,20 @@ and it contains at least one valid profile.
 
 ```sh
 # Local validation only — no Runpod contact, account or changes:
-runpod-llm --root ~/Projects/runpod/llm start --profile my-vllm --dry-run
+runpod-llm --root ~/Projects/runpod/llm start --profile example-vllm --dry-run
 
 # Costly start: keychain account plus explicit confirmation:
-runpod-llm --root ~/Projects/runpod/llm start --profile my-vllm --account ACCOUNT_ID --confirm
+runpod-llm --root ~/Projects/runpod/llm start --profile example-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID:
 rp pods list --account ACCOUNT_ID
 
 # Check status (offline without account/pod ID, live with both):
-runpod-llm --root ~/Projects/runpod/llm status --profile my-vllm
-runpod-llm --root ~/Projects/runpod/llm status --profile my-vllm --account ACCOUNT_ID --pod-id POD_ID
+runpod-llm --root ~/Projects/runpod/llm status --profile example-vllm
+runpod-llm --root ~/Projects/runpod/llm status --profile example-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name are required; the network volume stays:
-runpod-llm --root ~/Projects/runpod/llm stop --profile my-vllm --account ACCOUNT_ID --confirm \
+runpod-llm --root ~/Projects/runpod/llm stop --profile example-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name POD_NAME
 ```
 

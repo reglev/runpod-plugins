@@ -47,8 +47,8 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ### 3. Check offline
 
 ```bash
-./target/release/runpod-llm --root llm profiles list
-./target/release/runpod-llm --root llm doctor
+./target/release/runpod-llm --root llm/example profiles list
+./target/release/runpod-llm --root llm/example doctor
 ```
 
 `profiles list` works without network access. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engines, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
@@ -57,20 +57,20 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 
 ```bash
 # Validate locally — no Runpod contact, account or changes:
-./target/release/runpod-llm --root llm start --profile example-vllm --dry-run
+./target/release/runpod-llm --root llm/example start --profile example-vllm --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-./target/release/runpod-llm --root llm start --profile example-vllm --account ACCOUNT_ID --confirm
+./target/release/runpod-llm --root llm/example start --profile example-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop:
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-./target/release/runpod-llm --root llm status --profile example-vllm
-./target/release/runpod-llm --root llm status --profile example-vllm --account ACCOUNT_ID --pod-id POD_ID
+./target/release/runpod-llm --root llm/example status --profile example-vllm
+./target/release/runpod-llm --root llm/example status --profile example-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-./target/release/runpod-llm --root llm stop --profile example-vllm --account ACCOUNT_ID --confirm \
+./target/release/runpod-llm --root llm/example stop --profile example-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name example-vllm
 ```
 
@@ -92,10 +92,10 @@ The engine is detected from keys: `OLLAMA_PORT` + `OLLAMA_PULL_MODELS` (Ollama),
 
 ### `example-vllm` — vLLM example
 
-- Serves `Qwen/Qwen2.5-7B-Instruct` with the manifest [`llm/conf/example-vllm/vllm-models.txt`](../llm/conf/example-vllm/vllm-models.txt).
+- Serves `Qwen/Qwen2.5-7B-Instruct` with the manifest [`llm/example/conf/example-vllm/vllm-models.txt`](../llm/example/conf/example-vllm/vllm-models.txt).
 - vLLM is installed into a virtual environment on the pod and reads the downloaded files from `VLLM_MODEL_DIR`.
 - The profile uses a loopback base URL (`http://127.0.0.1:8180`) so `start` sets up the SSH tunnel.
-- For your own vLLM profile, copy `llm/conf/example-vllm/` to `conf/<name>/` in your workspace and adjust model paths, `VLLM_SERVED_MODEL` and context size.
+- The complete example profile lives at `llm/example/conf/example-vllm/`. Copy `llm/example/conf/` into your workspace with `cp -r llm/example/conf ~/Projects/runpod/llm/`, or copy the profile folder under a new name and adjust model paths, `VLLM_SERVED_MODEL` and context size.
 
 Other engines work the same way: for Ollama create `conf/<name>/config.env` with `OLLAMA_PORT` and `OLLAMA_PULL_MODELS`, for llama.cpp use `LLAMACPP_PORT` with a `llamacpp-models.txt` manifest, and for Strata use `STRATA_PORT`.
 
@@ -108,7 +108,7 @@ my-workspace/
 ├── runpod-plugin.toml      # optional for standalone use; required for Cockpit registration (same id = "runpod.llm")
 ├── config.env              # optional @root profile
 └── conf/
-    └── my-vllm/
+    └── example-vllm/       # copied from llm/example/conf/
         ├── config.env
         └── vllm-models.txt
 ```
@@ -118,10 +118,10 @@ The CLI works directly from this folder:
 ```bash
 ./target/release/runpod-llm --root /path/to/my-workspace profiles list
 ./target/release/runpod-llm --root /path/to/my-workspace doctor
-./target/release/runpod-llm --root /path/to/my-workspace start --profile my-vllm --dry-run
+./target/release/runpod-llm --root /path/to/my-workspace start --profile example-vllm --dry-run
 ```
 
-Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `runpod-llm` standalone requires neither Cockpit nor the plugin source at runtime once the binary is built.
+Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source's `example/conf/` layout: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `runpod-llm` standalone requires neither Cockpit nor the plugin source at runtime once the binary is built.
 
 On `start`, the volume and pod are found or created based on the profile. An already running, healthy target pod does not trigger an engine restart. `switch-engine` is allowed only between explicitly compatible profiles (`INPLACE_SWITCH=1`, matching `INPLACE_POD_NAMES`, same volume, GPU and template).
 

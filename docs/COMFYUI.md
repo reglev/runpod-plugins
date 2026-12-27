@@ -47,8 +47,8 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ### 3. Check offline
 
 ```bash
-./target/release/runpod-comfyui --root comfyui profiles list
-./target/release/runpod-comfyui --root comfyui doctor
+./target/release/runpod-comfyui --root comfyui/example profiles list
+./target/release/runpod-comfyui --root comfyui/example doctor
 ```
 
 `profiles list` works without network access. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engine, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
@@ -57,20 +57,20 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 
 ```bash
 # Validate locally — no Runpod contact, account or changes:
-./target/release/runpod-comfyui --root comfyui start --profile 4090 --dry-run
+./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-./target/release/runpod-comfyui --root comfyui start --profile 4090 --account ACCOUNT_ID --confirm
+./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop (or read it in the Runpod Console):
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-./target/release/runpod-comfyui --root comfyui status --profile 4090
-./target/release/runpod-comfyui --root comfyui status --profile 4090 --account ACCOUNT_ID --pod-id POD_ID
+./target/release/runpod-comfyui --root comfyui/example status --profile 4090
+./target/release/runpod-comfyui --root comfyui/example status --profile 4090 --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-./target/release/runpod-comfyui --root comfyui stop --profile 4090 --account ACCOUNT_ID --confirm \
+./target/release/runpod-comfyui --root comfyui/example stop --profile 4090 --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name comfyui-prebuilt
 ```
 
@@ -84,7 +84,7 @@ For license-gated models, clarify access first and manually copy gated weights o
 
 ## Profiles
 
-Every profile lives under `conf/<name>/config.env` and bundles volume, data center, GPU type, cloud type, ports, cost guard and related files:
+The complete example profile lives at `comfyui/example/conf/4090/`. In a workspace, every profile lives under `conf/<name>/config.env` and bundles volume, data center, GPU type, cloud type, ports, cost guard and related files:
 
 | File / folder | Content |
 |---|---|
@@ -95,9 +95,9 @@ Every profile lives under `conf/<name>/config.env` and bundles volume, data cent
 ### `4090` — images and short video clips
 
 - RTX 4090 with 24 GB, `EU-RO-1`, default `CLOUD_TYPE=SECURE`, pod `comfyui-prebuilt`, volume `comfyui-volume` (100 GB).
-- **MiniMax H3:** image generation via the FL2VA model ([`h3-t2i-fl2va.json`](../comfyui/conf/4090/workflows/h3-t2i-fl2va.json)) and video with native stereo audio ([`h3-t2v-audio.json`](../comfyui/conf/4090/workflows/h3-t2v-audio.json), [`h3-i2v-audio.json`](../comfyui/conf/4090/workflows/h3-i2v-audio.json)). Video runs on 24 GB but is slow at 20 steps; the Turbo LoRA with 8 steps is the speed lever.
-- **FLUX.2 Klein 9B:** distilled fp8 model for text-to-image and image editing ([`flux2-klein-9b-distilled-txt2img.json`](../comfyui/conf/4090/workflows/flux2-klein-9b-distilled-txt2img.json), [`flux2-klein-9b-distilled-image-edit.json`](../comfyui/conf/4090/workflows/flux2-klein-9b-distilled-image-edit.json)). The model repository is gated; accept the license on Hugging Face first.
-- **Z-Image Turbo:** Apache-2.0 model, 8 sampling steps, about 2–3 seconds per image on the RTX 4090 ([`z-image-turbo-txt2img.json`](../comfyui/conf/4090/workflows/z-image-turbo-txt2img.json)).
+- **MiniMax H3:** image generation via the FL2VA model ([`h3-t2i-fl2va.json`](../comfyui/example/conf/4090/workflows/h3-t2i-fl2va.json)) and video with native stereo audio ([`h3-t2v-audio.json`](../comfyui/example/conf/4090/workflows/h3-t2v-audio.json), [`h3-i2v-audio.json`](../comfyui/example/conf/4090/workflows/h3-i2v-audio.json)). Video runs on 24 GB but is slow at 20 steps; the Turbo LoRA with 8 steps is the speed lever.
+- **FLUX.2 Klein 9B:** distilled fp8 model for text-to-image and image editing ([`flux2-klein-9b-distilled-txt2img.json`](../comfyui/example/conf/4090/workflows/flux2-klein-9b-distilled-txt2img.json), [`flux2-klein-9b-distilled-image-edit.json`](../comfyui/example/conf/4090/workflows/flux2-klein-9b-distilled-image-edit.json)). The model repository is gated; accept the license on Hugging Face first.
+- **Z-Image Turbo:** Apache-2.0 model, 8 sampling steps, about 2–3 seconds per image on the RTX 4090 ([`z-image-turbo-txt2img.json`](../comfyui/example/conf/4090/workflows/z-image-turbo-txt2img.json)).
 - **LoRA "Ultra Real":** Civitai download with API key, already wired in the FLUX.2 Klein workflow. Civitai requires a logged-in API key even for public models.
 
 `CLOUD_TYPE=COMMUNITY` is significantly cheaper for the RTX 4090 than `SECURE`, but capacity fluctuates more. The setting only affects creating a new pod: `stop` first, then `start`, when switching from an existing pod.
@@ -106,7 +106,7 @@ Every profile lives under `conf/<name>/config.env` and bundles volume, data cent
 
 - A network volume is bound to **one data center** and can be used by **only one pod at a time**. Never run two profiles that use the same volume in parallel.
 - Changing regions requires a new volume (`VOLUME_NAME`) and another model sync; the old volume keeps your data.
-- A new profile is a folder `conf/<name>/` with its own `config.env`, `models.txt` and optional `workflows/`. `profiles list` discovers it automatically.
+- To start a workspace from the example, create the workspace directory, run `cp -r comfyui/example/conf ~/Projects/runpod/comfyui/`, and pass `--root ~/Projects/runpod/comfyui`. A new profile is a folder `conf/<name>/` with its own `config.env`, `models.txt` and optional `workflows/`. `profiles list` discovers it automatically.
 
 ## Commands
 
@@ -153,7 +153,7 @@ Every profile lives under `conf/<name>/config.env` and bundles volume, data cent
 
 ## Further links
 
-- [Model and cloud configuration `4090`](../comfyui/conf/4090/config.env) · [Model list `4090`](../comfyui/conf/4090/models.txt) · [Workflows](../comfyui/conf/4090/workflows/)
+- [Model and cloud configuration `4090`](../comfyui/example/conf/4090/config.env) · [Model list `4090`](../comfyui/example/conf/4090/models.txt) · [Workflows](../comfyui/example/conf/4090/workflows/)
 - [Runpod Console](https://console.runpod.io/) · [Runpod documentation](https://docs.runpod.io/) · [Runpod API keys](https://console.runpod.io/user/credentials)
 - [Hugging Face tokens](https://huggingface.co/settings/tokens) · [FLUX.2 Klein 9B fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) · [Civitai API keys](https://civitai.com/user/account)
 - [ComfyUI API keys](https://platform.comfy.org/profile/api-keys) · [MiniMax H3 in ComfyUI](https://docs.comfy.org/tutorials/video/minimax/minimax-h3)
