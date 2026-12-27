@@ -59,12 +59,12 @@ cargo build --release --locked
 cargo fmt --check
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
-./target/release/runpod-llm --root llm/example profiles list
-./target/release/runpod-llm --root llm/example doctor
-./target/release/runpod-llm --root llm/example start --profile qwen38-vllm --dry-run
-./target/release/runpod-comfyui --root comfyui/example profiles list
-./target/release/runpod-comfyui --root comfyui/example doctor
-./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
+(cd llm/example && ../../target/release/runpod-llm profiles list)
+(cd llm/example && ../../target/release/runpod-llm doctor)
+(cd llm/example && ../../target/release/runpod-llm start --profile qwen38-vllm --dry-run)
+(cd comfyui/example && ../../target/release/runpod-comfyui profiles list)
+(cd comfyui/example && ../../target/release/runpod-comfyui doctor)
+(cd comfyui/example && ../../target/release/runpod-comfyui start --profile 4090 --dry-run)
 ```
 
 ## Code conventions

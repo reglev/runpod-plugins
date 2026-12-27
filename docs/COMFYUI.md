@@ -23,14 +23,14 @@ The example profile contains neutral placeholder values and no credentials. Pric
 
 ## Quick start
 
-The commands below run from the repository checkout. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions.
+The commands below assume `runpod-comfyui` is installed in your `PATH`. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. Change into the example workspace once (`cd comfyui/example`) and omit `--root`; use `--root /path/to/workspace` only when pointing at another workspace.
 
 ### 1. Build
 
 ```bash
 git clone git@github.com:reglev/runpod-plugins.git
 cd runpod-plugins
-cargo build --release --locked
+cargo install --locked --path comfyui
 ```
 
 ### 2. Store the account in the system keychain
@@ -47,8 +47,9 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ### 3. Check offline
 
 ```bash
-./target/release/runpod-comfyui --root comfyui/example profiles list
-./target/release/runpod-comfyui --root comfyui/example doctor
+cd comfyui/example
+runpod-comfyui profiles list
+runpod-comfyui doctor
 ```
 
 `profiles list` works without network access. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engine, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
@@ -56,21 +57,23 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ### 4. Validate locally, start, stop
 
 ```bash
+cd comfyui/example
+
 # Validate locally — no Runpod contact, account or changes:
-./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
+runpod-comfyui start --profile 4090 --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --account ACCOUNT_ID --confirm
+runpod-comfyui start --profile 4090 --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop (or read it in the Runpod Console):
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-./target/release/runpod-comfyui --root comfyui/example status --profile 4090
-./target/release/runpod-comfyui --root comfyui/example status --profile 4090 --account ACCOUNT_ID --pod-id POD_ID
+runpod-comfyui status --profile 4090
+runpod-comfyui status --profile 4090 --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-./target/release/runpod-comfyui --root comfyui/example stop --profile 4090 --account ACCOUNT_ID --confirm \
+runpod-comfyui stop --profile 4090 --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name comfyui-prebuilt
 ```
 
@@ -106,7 +109,7 @@ The complete example profile lives at `comfyui/example/conf/4090/`. In a workspa
 
 - A network volume is bound to **one data center** and can be used by **only one pod at a time**. Never run two profiles that use the same volume in parallel.
 - Changing regions requires a new volume (`VOLUME_NAME`) and another model sync; the old volume keeps your data.
-- To start a workspace from the example, create the workspace directory, run `cp -r comfyui/example/conf ~/Projects/runpod/comfyui/`, and pass `--root ~/Projects/runpod/comfyui`. A new profile is a folder `conf/<name>/` with its own `config.env`, `models.txt` and optional `workflows/`. `profiles list` discovers it automatically.
+- To start a workspace from the example, create the workspace directory, run `cp -r comfyui/example/conf ~/Projects/runpod/comfyui/`, then `cd ~/Projects/runpod/comfyui` and run the CLI without `--root`. A new profile is a folder `conf/<name>/` with its own `config.env`, `models.txt` and optional `workflows/`. `profiles list` discovers it automatically.
 
 ## Commands
 

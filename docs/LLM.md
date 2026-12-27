@@ -23,14 +23,14 @@ The example profile contains neutral values and no credentials. Before every liv
 
 ## Quick start
 
-The commands below run from the repository checkout. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. To keep personal profiles separate, pass `--root /path/to/workspace`; see [Own profiles and workspaces](#own-profiles-and-workspaces).
+The commands below assume `runpod-llm` is installed in your `PATH`. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. Change into the example workspace once (`cd llm/example`) and omit `--root`; use `--root /path/to/workspace` only when pointing at another workspace. See [Own profiles and workspaces](#own-profiles-and-workspaces).
 
 ### 1. Build
 
 ```bash
 git clone git@github.com:reglev/runpod-plugins.git
 cd runpod-plugins
-cargo build --release --locked
+cargo install --locked --path llm
 ```
 
 ### 2. Store the account in the system keychain
@@ -47,8 +47,9 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ### 3. Check offline
 
 ```bash
-./target/release/runpod-llm --root llm/example profiles list
-./target/release/runpod-llm --root llm/example doctor
+cd llm/example
+runpod-llm profiles list
+runpod-llm doctor
 ```
 
 `profiles list` works without network access. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engines, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
@@ -56,21 +57,23 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ### 4. Validate locally, start, stop
 
 ```bash
+cd llm/example
+
 # Validate locally — no Runpod contact, account or changes:
-./target/release/runpod-llm --root llm/example start --profile qwen38-vllm --dry-run
+runpod-llm start --profile qwen38-vllm --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-./target/release/runpod-llm --root llm/example start --profile qwen38-vllm --account ACCOUNT_ID --confirm
+runpod-llm start --profile qwen38-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop:
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-./target/release/runpod-llm --root llm/example status --profile qwen38-vllm
-./target/release/runpod-llm --root llm/example status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
+runpod-llm status --profile qwen38-vllm
+runpod-llm status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-./target/release/runpod-llm --root llm/example stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
+runpod-llm stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name qwen-vllm
 ```
 
@@ -105,7 +108,7 @@ Other engines work the same way: for Ollama create `conf/<name>/config.env` with
 
 ### Own profiles and workspaces
 
-Personal profiles do not belong in this shared repository. Keep them in a separate workspace or private repository and pass `--root <path>` (Cockpit can register and manage the same folders):
+Personal profiles do not belong in this shared repository. Keep them in a separate workspace or private repository and change into it (or pass `--root <path>`) when running the CLI (Cockpit can register and manage the same folders):
 
 ```text
 my-workspace/
@@ -120,9 +123,10 @@ my-workspace/
 The CLI works directly from this folder:
 
 ```bash
-./target/release/runpod-llm --root /path/to/my-workspace profiles list
-./target/release/runpod-llm --root /path/to/my-workspace doctor
-./target/release/runpod-llm --root /path/to/my-workspace start --profile qwen38-vllm --dry-run
+cd /path/to/my-workspace
+runpod-llm profiles list
+runpod-llm doctor
+runpod-llm start --profile qwen38-vllm --dry-run
 ```
 
 Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source's `example/conf/` layout: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `runpod-llm` standalone requires neither Cockpit nor the plugin source at runtime once the binary is built.
@@ -156,13 +160,13 @@ An engine switch is allowed only between two profiles that share the same volume
 
 ```bash
 # Target profile and old pod name must match exactly:
-./target/release/runpod-llm switch-engine --profile NEW_PROFILE --dry-run \
+runpod-llm switch-engine --profile NEW_PROFILE --dry-run \
   --pod-id POD_ID --pod-name OLD_POD_NAME
-./target/release/runpod-llm switch-engine --profile NEW_PROFILE --account ACCOUNT_ID --confirm \
+runpod-llm switch-engine --profile NEW_PROFILE --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name OLD_POD_NAME
 
 # Rebuild only the tunnel while the pod is running and the server is healthy:
-./target/release/runpod-llm repair-tunnel --profile qwen38-vllm --account ACCOUNT_ID --confirm
+runpod-llm repair-tunnel --profile qwen38-vllm --account ACCOUNT_ID --confirm
 ```
 
 A switch stops the previous engine, starts the new one in the same pod and renames the pod to the target name. No new pod or pod ID is created. `--pod-name` is always the old name of the running pod.

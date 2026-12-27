@@ -51,19 +51,29 @@ directory without keeping the clone around. Each
 ## Dry-run examples
 
 Inside the repository checkout, both examples can be validated locally without a
-Runpod account, API key or cloud costs:
+Runpod account, API key or cloud costs. Change into the example workspace once
+so the current directory is the project root:
 
 ```sh
-runpod-llm --root llm/example profiles list
-runpod-llm --root llm/example doctor
-runpod-llm --root llm/example start --profile qwen38-vllm --dry-run
-runpod-comfyui --root comfyui/example profiles list
-runpod-comfyui --root comfyui/example doctor
-runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
+# LLM example
+cd llm/example
+runpod-llm profiles list
+runpod-llm doctor
+runpod-llm start --profile qwen38-vllm --dry-run
 ```
 
-The dry run checks profile syntax and required settings only; it does not contact
-Runpod and is not a live cost estimate.
+```sh
+# ComfyUI example (again from the repository root)
+cd comfyui/example
+runpod-comfyui profiles list
+runpod-comfyui doctor
+runpod-comfyui start --profile 4090 --dry-run
+```
+
+Without `--root`, the CLIs use the current directory as workspace root; pass
+`--root <path>` only when you want to point at a different workspace. The dry
+run checks profile syntax and required settings only; it does not contact Runpod
+and is not a live cost estimate.
 
 **Why two?** Both binaries are thin wrappers around the same native controller;
 they stay separate because Cockpit manages `runpod.llm` and `runpod.comfyui` as
@@ -72,8 +82,8 @@ distinct plugin families with different capabilities and profile formats.
 ## vLLM setup (LLM plugin)
 
 The repository ships `llm/example/conf/qwen38-vllm/` as a complete, valid
-example profile — that is exactly what the dry-run command above uses directly
-with `--root llm/example --profile qwen38-vllm`. It contains:
+example profile — that is exactly what the dry-run command above validates
+from `llm/example` with `--profile qwen38-vllm`. It contains:
 
 - `config.env` — vLLM on an RTX PRO 6000 Blackwell (96 GB) in `EU-RO-1`,
   `SECURE` cloud, network volume `llm-vllm` (160 GB), pod `qwen-vllm`,
@@ -93,12 +103,14 @@ mkdir -p ~/Projects/runpod/llm
 cp -r llm/example/conf ~/Projects/runpod/llm/
 ```
 
-The workspace now contains `conf/qwen38-vllm/` and is immediately valid:
+The workspace now contains `conf/qwen38-vllm/` and is immediately valid. Change
+into the workspace once and omit `--root`:
 
 ```sh
-runpod-llm --root ~/Projects/runpod/llm profiles list
-runpod-llm --root ~/Projects/runpod/llm doctor
-runpod-llm --root ~/Projects/runpod/llm start --profile qwen38-vllm --dry-run
+cd ~/Projects/runpod/llm
+runpod-llm profiles list
+runpod-llm doctor
+runpod-llm start --profile qwen38-vllm --dry-run
 ```
 
 Optionally rename `~/Projects/runpod/llm/conf/qwen38-vllm/` to your own profile
@@ -131,8 +143,8 @@ See the [LLM guide](docs/LLM.md) for all keys and commands.
 ## ComfyUI setup (ComfyUI plugin)
 
 The repository ships `comfyui/example/conf/4090/` as a complete, valid example
-profile — that is exactly what the dry-run command above uses directly with
-`--root comfyui/example --profile 4090`. It contains everything needed for a
+profile — that is exactly what the dry-run command above validates from
+`comfyui/example` with `--profile 4090`. It contains everything needed for a
 working profile:
 
 - `config.env` — RTX 4090 (24 GB) in `EU-RO-1`, `SECURE` cloud, network volume
@@ -150,9 +162,9 @@ working profile:
   `h3-t2v-audio.json`, `h3-i2v-audio.json` and
   `z-image-turbo-txt2img.json`.
 
-You can use that example directly from the checkout (`runpod-comfyui --root
-comfyui/example ... --profile 4090`), or copy it into your own workspace so you
-can edit it freely:
+You can use that example directly from the checkout (`cd comfyui/example`,
+then `runpod-comfyui ... --profile 4090`), or copy it into your own workspace so
+you can edit it freely:
 
 ```sh
 mkdir -p ~/Projects/runpod/comfyui
@@ -160,12 +172,14 @@ cp -r comfyui/example/conf ~/Projects/runpod/comfyui/
 ```
 
 The workspace now contains `conf/4090/` with `config.env`, `models.txt` and
-`workflows/`, and is immediately valid:
+`workflows/`, and is immediately valid. Change into the workspace once and omit
+`--root`:
 
 ```sh
-runpod-comfyui --root ~/Projects/runpod/comfyui profiles list
-runpod-comfyui --root ~/Projects/runpod/comfyui doctor
-runpod-comfyui --root ~/Projects/runpod/comfyui start --profile 4090 --dry-run
+cd ~/Projects/runpod/comfyui
+runpod-comfyui profiles list
+runpod-comfyui doctor
+runpod-comfyui start --profile 4090 --dry-run
 ```
 
 Optionally rename `~/Projects/runpod/comfyui/conf/4090/` to your own profile name
@@ -196,7 +210,7 @@ Runpod Cockpit separates two folders:
 | Role | Example | Purpose |
 |---|---|---|
 | **Plugin source** | `~/.runpod-cockpit/plugins/llm` (copy or clone of `runpod-plugins/llm`) | Ships `runpod-plugin.toml`, the complete example under `example/conf/` and optional templates. Safe to update or replace from Git. |
-| **Workspace** | `~/Projects/runpod/llm` | Holds your personal, editable profiles in `conf/` and is used as the CLI root (`--root`). Not overwritten by plugin updates. |
+| **Workspace** | `~/Projects/runpod/llm` | Holds your personal, editable profiles in `conf/` and is the CLI root when you `cd` into it (or via `--root`). Not overwritten by plugin updates. |
 
 The same applies to `runpod-plugins/comfyui` and `~/Projects/runpod/comfyui`. In
 Cockpit, open **Profiles → Add plugin**, select the plugin subfolder containing
@@ -225,21 +239,23 @@ profile.
    for `runpod-comfyui` and its profiles):
 
 ```sh
+cd ~/Projects/runpod/llm
+
 # Local validation only — no Runpod contact, account or changes:
-runpod-llm --root ~/Projects/runpod/llm start --profile qwen38-vllm --dry-run
+runpod-llm start --profile qwen38-vllm --dry-run
 
 # Costly start: keychain account plus explicit confirmation:
-runpod-llm --root ~/Projects/runpod/llm start --profile qwen38-vllm --account ACCOUNT_ID --confirm
+runpod-llm start --profile qwen38-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID:
 rp pods list --account ACCOUNT_ID
 
 # Check status (offline without account/pod ID, live with both):
-runpod-llm --root ~/Projects/runpod/llm status --profile qwen38-vllm
-runpod-llm --root ~/Projects/runpod/llm status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
+runpod-llm status --profile qwen38-vllm
+runpod-llm status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name are required; the network volume stays:
-runpod-llm --root ~/Projects/runpod/llm stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
+runpod-llm stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name POD_NAME
 ```
 
