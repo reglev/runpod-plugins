@@ -114,6 +114,33 @@ See the [LLM guide](docs/LLM.md) for all keys and commands.
 
 ## ComfyUI setup (ComfyUI plugin)
 
+The repository ships `comfyui/conf/4090/` as a complete, valid example profile —
+that is exactly what the dry-run command above uses directly with
+`--root comfyui --profile 4090`. It contains everything needed for a working
+profile:
+
+- `config.env` — RTX 4090 (24 GB) in `EU-RO-1`, `SECURE` cloud, network volume
+  `comfyui-volume` (100 GB), pod `comfyui-prebuilt`, ComfyUI CUDA 12.8 template
+  `cw3nka7d08`, HTTP port 8188 and a 6-hour provider-side stop guard.
+- `models.txt` — model manifest for the network volume: MiniMax H3 (image,
+  video and native stereo audio), FLUX.2 Klein 9B fp8 (text-to-image and image
+  edit; gated license), FLUX.3 Klein, Z-Image Turbo and the "Ultra Real" LoRA.
+  The manifest is applied idempotently, so existing files are not downloaded
+  again.
+- `workflows/` — seven ready-made ComfyUI workflows synchronized into the
+  ComfyUI sidebar: `flux2-klein-9b-distilled-txt2img.json`,
+  `flux2-klein-9b-distilled-image-edit.json`,
+  `flux3-klein-distilled-t2i.json`, `h3-t2i-fl2va.json`,
+  `h3-t2v-audio.json`, `h3-i2v-audio.json` and
+  `z-image-turbo-txt2img.json`.
+
+You can use that example directly from the checkout (`runpod-comfyui --root
+comfyui ... --profile 4090`), or copy it into your own workspace under a new
+profile name and adjust the resources and models. The example uses neutral
+resource names, but live starts download large models and cost money — review
+GPU, volume, location and licenses before starting. Details for each model and
+workflow are in the [ComfyUI guide](docs/COMFYUI.md).
+
 The ComfyUI plugin uses the same workspace model. A standalone profile folder
 contains its config, model manifest and workflows:
 
