@@ -8,7 +8,7 @@
 
 | Profile | Engine and model | GPU / volume | Purpose |
 |---|---|---|---|
-| `vllm` | vLLM, `Qwen/Qwen2.5-7B-Instruct` | RTX 4090 24 GB · 60 GB | Generic example with a model manifest |
+| `qwen38-vllm` | vLLM, `nvidia/Qwen3.8-Flash-Next-NVFP4` | RTX PRO 6000 Blackwell 96 GB · 160 GB | Locally validated example with PLE CPU offload and 128K context |
 | your own profile | Ollama, llama.cpp, Strata or vLLM | freely configurable | Your model, GPU and volume |
 
 The example profile contains neutral values and no credentials. Before every live start, verify GPU, location, volume name and model, and compare prices in the [Runpod Console](https://console.runpod.io/).
@@ -57,21 +57,21 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 
 ```bash
 # Validate locally — no Runpod contact, account or changes:
-./target/release/runpod-llm --root llm/example start --profile vllm --dry-run
+./target/release/runpod-llm --root llm/example start --profile qwen38-vllm --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-./target/release/runpod-llm --root llm/example start --profile vllm --account ACCOUNT_ID --confirm
+./target/release/runpod-llm --root llm/example start --profile qwen38-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop:
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-./target/release/runpod-llm --root llm/example status --profile vllm
-./target/release/runpod-llm --root llm/example status --profile vllm --account ACCOUNT_ID --pod-id POD_ID
+./target/release/runpod-llm --root llm/example status --profile qwen38-vllm
+./target/release/runpod-llm --root llm/example status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-./target/release/runpod-llm --root llm/example stop --profile vllm --account ACCOUNT_ID --confirm \
-  --pod-id POD_ID --pod-name vllm
+./target/release/runpod-llm --root llm/example stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
+  --pod-id POD_ID --pod-name qwen-vllm
 ```
 
 The first start with an empty volume downloads the model files listed in the profile manifest onto the network volume, so it can take longer. Later pods using the same files start much faster.
@@ -90,12 +90,16 @@ A profile combines resources, engine and model:
 
 The engine is detected from keys: `OLLAMA_PORT` + `OLLAMA_PULL_MODELS` (Ollama), `LLAMACPP_PORT` (llama.cpp), `STRATA_PORT` (Strata) or `VLLM_PORT` (vLLM). `config.env` is a platform-neutral `KEY="VALUE"` data format, parsed as data and never executed as a shell script. Paths inside refer to the remote pod.
 
-### `vllm` — vLLM example
+### `qwen38-vllm` — vLLM example
 
-- Serves `Qwen/Qwen2.5-7B-Instruct` with the manifest [`llm/example/conf/vllm/vllm-models.txt`](../llm/example/conf/vllm/vllm-models.txt).
-- vLLM is installed into a virtual environment on the pod and reads the downloaded files from `VLLM_MODEL_DIR`.
-- The profile uses a loopback base URL (`http://127.0.0.1:8180`) so `start` sets up the SSH tunnel.
-- The complete example profile lives at `llm/example/conf/vllm/`. Copy `llm/example/conf/` into your workspace with `cp -r llm/example/conf ~/Projects/runpod/llm/`, or copy the profile folder under a new name and adjust model paths, `VLLM_SERVED_MODEL` and context size.
+- Serves `nvidia/Qwen3.8-Flash-Next-NVFP4` (132.7 GB total) with the manifest [`llm/example/conf/qwen38-vllm/vllm-models.txt`](../llm/example/conf/qwen38-vllm/vllm-models.txt). The checkpoint uses ModelOpt mixed precision: NVFP4 experts, FP8 attention/MTP/PLE and BF16 for the rest.
+- Hardware: RTX PRO 6000 Blackwell Server Edition (96 GB), `EU-RO-1`, `SECURE`, network volume `llm-vllm` (160 GB), 60 GB container disk. The 160 GB volume holds the 132.7 GB checkpoint, pip cache and buffer.
+- vLLM is installed into `/opt/vllm-venv` on the container disk; the pip cache is kept on the network volume at `/workspace/vllm/pip-cache`. The manifest lists all 10 model shards plus `model-fp8-mtp-ple.safetensors`, downloaded flat into `VLLM_MODEL_DIR`.
+- Runtime: `VLLM_CONTEXT=131072` (128K), `VLLM_MAX_NUM_SEQS=16`, `VLLM_MAX_BATCHED_TOKENS=8192`, FP8 KV cache, `marlin` MoE backend, prefix caching and Qwen3 tool/reasoning parsers.
+- The 51.2 GB FP8 PLE table is offloaded to pinned host RAM by `VLLM_ENGRAM_JSON='{"cpu_offload":true}'`. Check the pod cgroup memory limit before starting; if it is below about 64 GB, switch to `disk_offload` and place the PLE shard on local container disk (not on the FUSE volume).
+- The profile uses a loopback base URL (`http://127.0.0.1:8180`) so `start` sets up the SSH tunnel. Ports 8080 (API), 8888 and 22 are exposed on the pod.
+- The first start downloads the 132.7 GB checkpoint on the GPU pod and can take a long time; it costs GPU time. `stop` the pod explicitly afterwards.
+- The complete example profile lives at `llm/example/conf/qwen38-vllm/`. Copy `llm/example/conf/` into your workspace with `cp -r llm/example/conf ~/Projects/runpod/llm/`, or copy the profile folder under a new name and adjust model paths, `VLLM_SERVED_MODEL` and context size.
 
 Other engines work the same way: for Ollama create `conf/<name>/config.env` with `OLLAMA_PORT` and `OLLAMA_PULL_MODELS`, for llama.cpp use `LLAMACPP_PORT` with a `llamacpp-models.txt` manifest, and for Strata use `STRATA_PORT`.
 
@@ -118,7 +122,7 @@ The CLI works directly from this folder:
 ```bash
 ./target/release/runpod-llm --root /path/to/my-workspace profiles list
 ./target/release/runpod-llm --root /path/to/my-workspace doctor
-./target/release/runpod-llm --root /path/to/my-workspace start --profile vllm --dry-run
+./target/release/runpod-llm --root /path/to/my-workspace start --profile qwen38-vllm --dry-run
 ```
 
 Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source's `example/conf/` layout: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `runpod-llm` standalone requires neither Cockpit nor the plugin source at runtime once the binary is built.
@@ -158,7 +162,7 @@ An engine switch is allowed only between two profiles that share the same volume
   --pod-id POD_ID --pod-name OLD_POD_NAME
 
 # Rebuild only the tunnel while the pod is running and the server is healthy:
-./target/release/runpod-llm repair-tunnel --profile vllm --account ACCOUNT_ID --confirm
+./target/release/runpod-llm repair-tunnel --profile qwen38-vllm --account ACCOUNT_ID --confirm
 ```
 
 A switch stops the previous engine, starts the new one in the same pod and renames the pod to the target name. No new pod or pod ID is created. `--pod-name` is always the old name of the running pod.
@@ -171,7 +175,7 @@ The services are OpenAI-compatible under `<url>/v1`:
 curl "$BASE_URL"/v1/models
 curl "$BASE_URL"/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{"model":"qwen2.5-7b-instruct","messages":[{"role":"user","content":"Hello!"}]}'
+  -d '{"model":"qwen-flash-next-vllm","messages":[{"role":"user","content":"Hello!"}]}'
 
 curl "$BASE_URL"/api/tags   # Ollama: installed models
 curl "$BASE_URL"/api/ps     # Ollama: loaded models (GPU/CPU)
@@ -201,6 +205,7 @@ The template [`llm/opencode-provider.json.j2`](../llm/opencode-provider.json.j2)
 | Start hangs during model download | SSH connection may drop; run `start` again. Watch download progress in the terminal and check volume capacity |
 | First request: 499 or SSL EOF | The public proxy cuts after about 60 s; check the loopback tunnel with `status` and run `repair-tunnel` if needed |
 | Ollama unreachable | Check `status`; inspect pod logs at `/workspace/setup.log` and `/workspace/ollama-server.log` |
+| vLLM fails at startup with host memory pressure | The PLE table needs about 51 GB pinned host RAM; check `/sys/fs/cgroup/memory.max` or switch `VLLM_ENGRAM_JSON` to `disk_offload` with the PLE shard on local disk |
 | Model OOM | Lower context size in the profile, ensure only one model is loaded, or choose a GPU with more VRAM |
 | Tunnel missing or port occupied | Run `repair-tunnel`; check whether a foreign process holds the local port. The CLI never terminates foreign processes |
 | `switch-engine` is rejected | Check volume, GPU, template and `INPLACE_SWITCH`/`INPLACE_POD_NAMES` on both profiles |

@@ -19,7 +19,7 @@ needed — no local Bash, Python, `runpodctl`, `jq` or `curl` for deployments.
   provider-side stop, not a deletion. Live actions need `--account` and
   `--confirm`; use `--dry-run` first.
 - **No personal profiles in this shared repo.** Only the generic examples
-  (`llm/example/conf/vllm`, `comfyui/example/conf/4090`) live here. Personal profiles,
+  (`llm/example/conf/qwen38-vllm`, `comfyui/example/conf/4090`) live here. Personal profiles,
   volumes, measurements and credentials belong in a private workspace or
   private repository.
 - **A network volume is bound exclusively to one pod.** Never run profiles that
@@ -31,7 +31,7 @@ needed — no local Bash, Python, `runpodctl`, `jq` or `curl` for deployments.
 
 - `Cargo.toml` — Cargo workspace with members `llm` and `comfyui`.
 - `llm/` — LLM plugin (`runpod.llm`): `runpod-plugin.toml`, example profile
-  `example/conf/vllm/`, provider template, Rust crate and CLI tests.
+  `example/conf/qwen38-vllm/`, provider template, Rust crate and CLI tests.
 - `comfyui/` — ComfyUI plugin (`runpod.comfyui`): `runpod-plugin.toml`, example
   profile `example/conf/4090/` with model manifest and workflows, Rust crate
   and CLI tests.
@@ -61,7 +61,7 @@ cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 ./target/release/runpod-llm --root llm/example profiles list
 ./target/release/runpod-llm --root llm/example doctor
-./target/release/runpod-llm --root llm/example start --profile vllm --dry-run
+./target/release/runpod-llm --root llm/example start --profile qwen38-vllm --dry-run
 ./target/release/runpod-comfyui --root comfyui/example profiles list
 ./target/release/runpod-comfyui --root comfyui/example doctor
 ./target/release/runpod-comfyui --root comfyui/example start --profile 4090 --dry-run

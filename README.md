@@ -16,12 +16,12 @@ folders and workspaces; using Cockpit is optional.
 
 | Folder | Plugin ID | CLI binary | Generic example | Purpose |
 |---|---|---|---|---|
-| `llm/` | `runpod.llm` | `runpod-llm` | `vllm` — vLLM serving `Qwen/Qwen2.5-7B-Instruct` on RTX 4090, 60 GB volume | Local OpenAI-compatible LLMs with Ollama, llama.cpp, Strata or vLLM profiles |
+| `llm/` | `runpod.llm` | `runpod-llm` | `qwen38-vllm` — vLLM serving `nvidia/Qwen3.8-Flash-Next-NVFP4` on RTX PRO 6000 Blackwell 96 GB, 160 GB volume | Local OpenAI-compatible LLMs with Ollama, llama.cpp, Strata or vLLM profiles |
 | `comfyui/` | `runpod.comfyui` | `runpod-comfyui` | `4090` — RTX 4090 24 GB, FLUX.2 Klein, Z-Image Turbo, MiniMax H3, 100 GB volume | ComfyUI images and short videos with audio |
 
 Each plugin folder contains its own `runpod-plugin.toml`, the Rust crate for its
 CLI, and a complete, immediately usable example profile workspace under
-`example/conf/` (`llm/example/conf/vllm/`,
+`example/conf/` (`llm/example/conf/qwen38-vllm/`,
 `comfyui/example/conf/4090/`). The examples contain neutral values and no
 credentials. Before every live start, verify GPU, location, volume name and
 models, and compare prices in the [Runpod Console](https://console.runpod.io/).
@@ -56,7 +56,7 @@ Runpod account, API key or cloud costs:
 ```sh
 runpod-llm --root llm/example profiles list
 runpod-llm --root llm/example doctor
-runpod-llm --root llm/example start --profile vllm --dry-run
+runpod-llm --root llm/example start --profile qwen38-vllm --dry-run
 runpod-comfyui --root comfyui/example profiles list
 runpod-comfyui --root comfyui/example doctor
 runpod-comfyui --root comfyui/example start --profile 4090 --dry-run
@@ -67,15 +67,19 @@ Runpod and is not a live cost estimate.
 
 ## vLLM setup (LLM plugin)
 
-The repository ships `llm/example/conf/vllm/` as a complete, valid
+The repository ships `llm/example/conf/qwen38-vllm/` as a complete, valid
 example profile — that is exactly what the dry-run command above uses directly
-with `--root llm/example --profile vllm`. It contains:
+with `--root llm/example --profile qwen38-vllm`. It contains:
 
-- `config.env` — vLLM on RTX 4090 (24 GB) in `EU-RO-1`, network volume
-  `vllm-volume` (60 GB), pod `vllm`, template `runpod-torch-v280`,
-  port 8080, context length 8192, loopback base URL `http://127.0.0.1:8180` for
-  the local SSH tunnel and a 4-hour provider-side stop guard.
-- `vllm-models.txt` — manifest for `Qwen/Qwen2.5-7B-Instruct`; all listed files
+- `config.env` — vLLM on an RTX PRO 6000 Blackwell (96 GB) in `EU-RO-1`,
+  `SECURE` cloud, network volume `llm-vllm` (160 GB), pod `qwen-vllm`,
+  template `runpod-torch-v280`, 60 GB container disk, ports 8080/8888/22,
+  context length 131072 (128K), FP8 KV cache, `marlin` MoE backend, PLE CPU
+  offload (`VLLM_ENGRAM_JSON='{"cpu_offload":true}'`), loopback base URL
+  `http://127.0.0.1:8180` for the local SSH tunnel and a 6-hour provider-side
+  stop guard.
+- `vllm-models.txt` — manifest for `nvidia/Qwen3.8-Flash-Next-NVFP4`
+  (132.7 GB across 10 shards plus the 53.7 GB FP8 PLE shard); all listed files
   are downloaded flat into `VLLM_MODEL_DIR` on the network volume.
 
 Copy the complete example into your own workspace so you can edit it freely:
@@ -85,15 +89,15 @@ mkdir -p ~/Projects/runpod/llm
 cp -r llm/example/conf ~/Projects/runpod/llm/
 ```
 
-The workspace now contains `conf/vllm/` and is immediately valid:
+The workspace now contains `conf/qwen38-vllm/` and is immediately valid:
 
 ```sh
 runpod-llm --root ~/Projects/runpod/llm profiles list
 runpod-llm --root ~/Projects/runpod/llm doctor
-runpod-llm --root ~/Projects/runpod/llm start --profile vllm --dry-run
+runpod-llm --root ~/Projects/runpod/llm start --profile qwen38-vllm --dry-run
 ```
 
-Optionally rename `~/Projects/runpod/llm/conf/vllm/` to your own profile
+Optionally rename `~/Projects/runpod/llm/conf/qwen38-vllm/` to your own profile
 name and adjust `config.env` before a live start:
 
 - `VOLUME_NAME`, `VOLUME_SIZE_GB` and `DATA_CENTER_ID` select the network volume
@@ -105,6 +109,12 @@ name and adjust `config.env` before a live start:
   into `VLLM_MODEL_DIR`.
 - `VLLM_OPENCODE_BASEURL="http://127.0.0.1:8180"` makes `start` set up a local
   SSH tunnel.
+- The PLE/Engram table (51.2 GB FP8) is kept in pinned host RAM via
+  `VLLM_ENGRAM_JSON='{"cpu_offload":true}'`. Before starting, ensure the pod
+  cgroup memory limit is at least about 64 GB; otherwise switch to
+  `disk_offload` and keep the PLE shard on local container disk.
+- The first start downloads the 132.7 GB checkpoint onto the network volume
+  while the GPU pod is running. `stop` the pod explicitly after use.
 
 The standalone profile needs no local scripts, Bash, Python or Cockpit. A
 `runpod-plugin.toml` in the workspace is only required if the same folder should
@@ -212,20 +222,20 @@ profile.
 
 ```sh
 # Local validation only — no Runpod contact, account or changes:
-runpod-llm --root ~/Projects/runpod/llm start --profile vllm --dry-run
+runpod-llm --root ~/Projects/runpod/llm start --profile qwen38-vllm --dry-run
 
 # Costly start: keychain account plus explicit confirmation:
-runpod-llm --root ~/Projects/runpod/llm start --profile vllm --account ACCOUNT_ID --confirm
+runpod-llm --root ~/Projects/runpod/llm start --profile qwen38-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID:
 rp pods list --account ACCOUNT_ID
 
 # Check status (offline without account/pod ID, live with both):
-runpod-llm --root ~/Projects/runpod/llm status --profile vllm
-runpod-llm --root ~/Projects/runpod/llm status --profile vllm --account ACCOUNT_ID --pod-id POD_ID
+runpod-llm --root ~/Projects/runpod/llm status --profile qwen38-vllm
+runpod-llm --root ~/Projects/runpod/llm status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name are required; the network volume stays:
-runpod-llm --root ~/Projects/runpod/llm stop --profile vllm --account ACCOUNT_ID --confirm \
+runpod-llm --root ~/Projects/runpod/llm stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name POD_NAME
 ```
 
