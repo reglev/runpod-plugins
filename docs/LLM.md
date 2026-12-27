@@ -8,7 +8,7 @@
 
 | Profile | Engine and model | GPU / volume | Purpose |
 |---|---|---|---|
-| `example-vllm` | vLLM, `Qwen/Qwen2.5-7B-Instruct` | RTX 4090 24 GB · 60 GB | Generic example with a model manifest |
+| `vllm` | vLLM, `Qwen/Qwen2.5-7B-Instruct` | RTX 4090 24 GB · 60 GB | Generic example with a model manifest |
 | your own profile | Ollama, llama.cpp, Strata or vLLM | freely configurable | Your model, GPU and volume |
 
 The example profile contains neutral values and no credentials. Before every live start, verify GPU, location, volume name and model, and compare prices in the [Runpod Console](https://console.runpod.io/).
@@ -57,21 +57,21 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 
 ```bash
 # Validate locally — no Runpod contact, account or changes:
-./target/release/runpod-llm --root llm/example start --profile example-vllm --dry-run
+./target/release/runpod-llm --root llm/example start --profile vllm --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-./target/release/runpod-llm --root llm/example start --profile example-vllm --account ACCOUNT_ID --confirm
+./target/release/runpod-llm --root llm/example start --profile vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop:
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-./target/release/runpod-llm --root llm/example status --profile example-vllm
-./target/release/runpod-llm --root llm/example status --profile example-vllm --account ACCOUNT_ID --pod-id POD_ID
+./target/release/runpod-llm --root llm/example status --profile vllm
+./target/release/runpod-llm --root llm/example status --profile vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-./target/release/runpod-llm --root llm/example stop --profile example-vllm --account ACCOUNT_ID --confirm \
-  --pod-id POD_ID --pod-name example-vllm
+./target/release/runpod-llm --root llm/example stop --profile vllm --account ACCOUNT_ID --confirm \
+  --pod-id POD_ID --pod-name vllm
 ```
 
 The first start with an empty volume downloads the model files listed in the profile manifest onto the network volume, so it can take longer. Later pods using the same files start much faster.
@@ -90,12 +90,12 @@ A profile combines resources, engine and model:
 
 The engine is detected from keys: `OLLAMA_PORT` + `OLLAMA_PULL_MODELS` (Ollama), `LLAMACPP_PORT` (llama.cpp), `STRATA_PORT` (Strata) or `VLLM_PORT` (vLLM). `config.env` is a platform-neutral `KEY="VALUE"` data format, parsed as data and never executed as a shell script. Paths inside refer to the remote pod.
 
-### `example-vllm` — vLLM example
+### `vllm` — vLLM example
 
-- Serves `Qwen/Qwen2.5-7B-Instruct` with the manifest [`llm/example/conf/example-vllm/vllm-models.txt`](../llm/example/conf/example-vllm/vllm-models.txt).
+- Serves `Qwen/Qwen2.5-7B-Instruct` with the manifest [`llm/example/conf/vllm/vllm-models.txt`](../llm/example/conf/vllm/vllm-models.txt).
 - vLLM is installed into a virtual environment on the pod and reads the downloaded files from `VLLM_MODEL_DIR`.
 - The profile uses a loopback base URL (`http://127.0.0.1:8180`) so `start` sets up the SSH tunnel.
-- The complete example profile lives at `llm/example/conf/example-vllm/`. Copy `llm/example/conf/` into your workspace with `cp -r llm/example/conf ~/Projects/runpod/llm/`, or copy the profile folder under a new name and adjust model paths, `VLLM_SERVED_MODEL` and context size.
+- The complete example profile lives at `llm/example/conf/vllm/`. Copy `llm/example/conf/` into your workspace with `cp -r llm/example/conf ~/Projects/runpod/llm/`, or copy the profile folder under a new name and adjust model paths, `VLLM_SERVED_MODEL` and context size.
 
 Other engines work the same way: for Ollama create `conf/<name>/config.env` with `OLLAMA_PORT` and `OLLAMA_PULL_MODELS`, for llama.cpp use `LLAMACPP_PORT` with a `llamacpp-models.txt` manifest, and for Strata use `STRATA_PORT`.
 
@@ -108,7 +108,7 @@ my-workspace/
 ├── runpod-plugin.toml      # optional for standalone use; required for Cockpit registration (same id = "runpod.llm")
 ├── config.env              # optional @root profile
 └── conf/
-    └── example-vllm/       # copied from llm/example/conf/
+    └── vllm/       # copied from llm/example/conf/
         ├── config.env
         └── vllm-models.txt
 ```
@@ -118,7 +118,7 @@ The CLI works directly from this folder:
 ```bash
 ./target/release/runpod-llm --root /path/to/my-workspace profiles list
 ./target/release/runpod-llm --root /path/to/my-workspace doctor
-./target/release/runpod-llm --root /path/to/my-workspace start --profile example-vllm --dry-run
+./target/release/runpod-llm --root /path/to/my-workspace start --profile vllm --dry-run
 ```
 
 Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source's `example/conf/` layout: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `runpod-llm` standalone requires neither Cockpit nor the plugin source at runtime once the binary is built.
@@ -158,7 +158,7 @@ An engine switch is allowed only between two profiles that share the same volume
   --pod-id POD_ID --pod-name OLD_POD_NAME
 
 # Rebuild only the tunnel while the pod is running and the server is healthy:
-./target/release/runpod-llm repair-tunnel --profile example-vllm --account ACCOUNT_ID --confirm
+./target/release/runpod-llm repair-tunnel --profile vllm --account ACCOUNT_ID --confirm
 ```
 
 A switch stops the previous engine, starts the new one in the same pod and renames the pod to the target name. No new pod or pod ID is created. `--pod-name` is always the old name of the running pod.
