@@ -49,10 +49,11 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ```bash
 cd llm/example
 runpod-llm profiles list
+runpod-llm status --profile qwen38-vllm
 runpod-llm doctor
 ```
 
-`profiles list` works without network access. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engines, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
+`profiles list` works without network access. The **profile ID** is shown in its first column: it is the folder name under `conf/` (here `qwen38-vllm`), or `@root` for a `config.env` at the workspace root. A workspace can hold multiple profiles, so commands such as `status`, `start` and `stop` require `--profile <ID>`. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engines, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
 
 ### 4. Validate locally, start, stop
 
@@ -81,7 +82,7 @@ The first start with an empty volume downloads the model files listed in the pro
 
 ## Profiles
 
-Every directory profile lives at `conf/<name>/config.env`; the optional root profile is called `@root` in the CLI and uses `config.env` at the project root. `--profile` selects the profile explicitly, independent of `.active-conf`.
+Every directory profile lives at `conf/<name>/config.env`; the directory name `<name>` is the profile ID used with `--profile` and shown in the first column of `profiles list`. The optional root profile is called `@root` in the CLI and uses `config.env` at the project root. `--profile` selects the profile explicitly, independent of `.active-conf`.
 
 A profile combines resources, engine and model:
 
@@ -125,6 +126,7 @@ The CLI works directly from this folder:
 ```bash
 cd /path/to/my-workspace
 runpod-llm profiles list
+runpod-llm status --profile qwen38-vllm
 runpod-llm doctor
 runpod-llm start --profile qwen38-vllm --dry-run
 ```

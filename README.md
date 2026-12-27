@@ -58,6 +58,7 @@ so the current directory is the project root:
 # LLM example
 cd llm/example
 runpod-llm profiles list
+runpod-llm status --profile qwen38-vllm
 runpod-llm doctor
 runpod-llm start --profile qwen38-vllm --dry-run
 ```
@@ -66,9 +67,15 @@ runpod-llm start --profile qwen38-vllm --dry-run
 # ComfyUI example (again from the repository root)
 cd comfyui/example
 runpod-comfyui profiles list
+runpod-comfyui status --profile 4090
 runpod-comfyui doctor
 runpod-comfyui start --profile 4090 --dry-run
 ```
+
+A workspace can contain multiple profiles, so profile commands select one with
+`--profile <ID>`. The **profile ID** is the first column of `profiles list`: the
+folder name under `conf/` (here `qwen38-vllm` or `4090`), or `@root` for a root
+`config.env`.
 
 Without `--root`, the CLIs use the current directory as workspace root; pass
 `--root <path>` only when you want to point at a different workspace. The dry
@@ -109,6 +116,7 @@ into the workspace once and omit `--root`:
 ```sh
 cd ~/Projects/runpod/llm
 runpod-llm profiles list
+runpod-llm status --profile qwen38-vllm
 runpod-llm doctor
 runpod-llm start --profile qwen38-vllm --dry-run
 ```
@@ -178,6 +186,7 @@ The workspace now contains `conf/4090/` with `config.env`, `models.txt` and
 ```sh
 cd ~/Projects/runpod/comfyui
 runpod-comfyui profiles list
+runpod-comfyui status --profile 4090
 runpod-comfyui doctor
 runpod-comfyui start --profile 4090 --dry-run
 ```

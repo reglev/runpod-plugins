@@ -49,10 +49,11 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 ```bash
 cd comfyui/example
 runpod-comfyui profiles list
+runpod-comfyui status --profile 4090
 runpod-comfyui doctor
 ```
 
-`profiles list` works without network access. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engine, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
+`profiles list` works without network access. The **profile ID** is shown in its first column: it is the folder name under `conf/` (here `4090`). A workspace can hold multiple profiles, so commands such as `status`, `start` and `stop` require `--profile <ID>`. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engine, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
 
 ### 4. Validate locally, start, stop
 
@@ -87,7 +88,7 @@ For license-gated models, clarify access first and manually copy gated weights o
 
 ## Profiles
 
-The complete example profile lives at `comfyui/example/conf/4090/`. In a workspace, every profile lives under `conf/<name>/config.env` and bundles volume, data center, GPU type, cloud type, ports, cost guard and related files:
+The complete example profile lives at `comfyui/example/conf/4090/`. In a workspace, every profile lives under `conf/<name>/config.env`; the directory name `<name>` is the profile ID used with `--profile` and shown in the first column of `profiles list`. It bundles volume, data center, GPU type, cloud type, ports, cost guard and related files:
 
 | File / folder | Content |
 |---|---|
