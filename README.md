@@ -26,6 +26,31 @@ CLI, and a complete, immediately usable example profile workspace under
 credentials. Before every live start, verify GPU, location, volume name and
 models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 
+### Why two plugins and two binaries?
+
+`runpod.llm` and `runpod.comfyui` are separate plugin families, not separate
+codebases. Both binaries are thin wrappers around the same native controller and
+shared Rust libraries in this workspace. The split exists because:
+
+- **Stable plugin identities:** Runpod Cockpit registers one family per plugin
+  (`runpod.llm` or `runpod.comfyui`) and stores these IDs in workspaces and
+  plugin registrations. Keeping them separate preserves compatibility with
+  existing private workspaces.
+- **Different capabilities:** LLM profiles additionally support
+  `repair-tunnel` and `switch-engine`; ComfyUI profiles only need `start` and
+  `stop`.
+- **Different profile formats:** LLM profiles detect engines from
+  `OLLAMA_PORT`/`LLAMACPP_PORT`/`STRATA_PORT`/`VLLM_PORT` and use engine model
+  manifests and OpenCode provider templates. ComfyUI profiles use
+  `COMFYUI_PORT`, model manifests and synchronized `workflows/` JSON files.
+- **Clear example folders:** each plugin source folder carries its own manifest,
+  example profile and kind-specific assets, so Cockpit can select
+  `runpod-plugins/llm` or `runpod-plugins/comfyui` independently.
+
+Keeping the two plugin IDs does not require duplicating code: shared logic lives
+in `runpod-rs`, and the workspace shares dependencies, CI, hooks and helper
+scripts.
+
 ## Installation
 
 Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with SSH access to
