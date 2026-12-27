@@ -1,0 +1,4 @@
+protocol = 1
+id = "runpod.comfyui"
+name = "ComfyUI Profile"
+capabilities = ["profiles.list", "status", "doctor", "start", "stop"]

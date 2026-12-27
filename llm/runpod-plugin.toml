@@ -1,0 +1,4 @@
+protocol = 1
+id = "runpod.llm"
+name = "LLM Profile"
+capabilities = ["profiles.list", "status", "doctor", "start", "stop", "repair-tunnel", "switch-engine"]

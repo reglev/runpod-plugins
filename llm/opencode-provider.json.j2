@@ -1,0 +1,13 @@
+{
+  "local-llm": {
+    "name": "Local LLM",
+    "package": "aisdk:@ai-sdk/openai-compatible",
+    "settings": {
+      "baseURL": "{{ QWEN_URL }}/v1",
+      "apiKey": "not-needed"
+    },
+    "models": {
+      "{{ MODEL_ID }}": { "name": "{{ MODEL_NAME }}" }
+    }
+  }
+}

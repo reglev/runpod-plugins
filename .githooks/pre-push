@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Pre-Push: prüft lokal, was die CI blockierend prüft — damit der Push meist
+# schon sauber ist. Fehlende Werkzeuge (shfmt, shellcheck, gitleaks) werden
+# übersprungen; die CI prüft sie in jedem Fall.
+#
+# Aktivieren:  tools/install-git-hooks.sh
+# Umgehen:     git push --no-verify
+set -uo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT" || exit 1
+
+# Bei reinen Branch-/Tag-Löschungen nichts prüfen (kein neuer Inhalt).
+delete_only=1
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  [ -n "${remote_ref:-}" ] || continue
+  if [ "${local_sha:-0}" != "0000000000000000000000000000000000000000" ]; then
+    delete_only=0
+  fi
+done
+if [ "$delete_only" = 1 ]; then
+  exit 0
+fi
+
+FAILED=()
+LOG="$(mktemp)"
+trap 'rm -f "$LOG"' EXIT
+
+run_check() { # run_check <Label> <Befehl...>
+  local label="$1"
+  shift
+  printf '  %-22s' "$label"
+  if "$@" >"$LOG" 2>&1; then
+    printf 'ok\n'
+  else
+    printf 'FEHLGESCHLAGEN\n'
+    sed 's/^/    /' "$LOG"
+    FAILED+=("$label")
+  fi
+}
+
+skip_check() { # skip_check <Label> <Werkzeug>
+  printf '  %-22sübersprungen (fehlt: %s)\n' "$1" "$2"
+}
+
+echo "==> pre-push: lokale Prüfungen (Bypass: git push --no-verify)"
+
+run_check "Syntax" ./tools/check.sh --only syntax
+run_check "Doku (keine Secrets)" ./tools/check.sh --only docs
+run_check "Selbsttests" ./tools/check.sh --only tests
+
+if command -v shfmt >/dev/null 2>&1; then
+  run_check "Format (shfmt)" ./tools/check.sh --only format
+else
+  skip_check "Format (shfmt)" shfmt
+fi
+
+if command -v shellcheck >/dev/null 2>&1; then
+  run_check "ShellCheck" ./tools/check.sh --only shellcheck
+else
+  skip_check "ShellCheck" shellcheck
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  run_check "Secrets (gitleaks)" ./tools/check.sh --only secrets
+else
+  skip_check "Secrets (gitleaks)" gitleaks
+fi
+
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  echo
+  echo "Push abgebrochen: ${FAILED[*]}" >&2
+  echo "Beheben oder bewusst mit 'git push --no-verify' umgehen." >&2
+  exit 1
+fi
+
+echo "==> pre-push: sauber."

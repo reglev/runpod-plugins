@@ -1,0 +1,14 @@
+# Model manifest for the generic vLLM example (Qwen/Qwen2.5-7B-Instruct).
+# Format: <file>  <url>. All files are downloaded flat into VLLM_MODEL_DIR.
+
+config.json  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/config.json
+generation_config.json  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/generation_config.json
+merges.txt  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/merges.txt
+model-00001-of-00004.safetensors  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/model-00001-of-00004.safetensors
+model-00002-of-00004.safetensors  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/model-00002-of-00004.safetensors
+model-00003-of-00004.safetensors  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/model-00003-of-00004.safetensors
+model-00004-of-00004.safetensors  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/model-00004-of-00004.safetensors
+model.safetensors.index.json  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/model.safetensors.index.json
+tokenizer.json  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/tokenizer.json
+tokenizer_config.json  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/tokenizer_config.json
+vocab.json  https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/resolve/main/vocab.json

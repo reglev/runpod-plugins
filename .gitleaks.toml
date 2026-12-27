@@ -1,0 +1,30 @@
+# gitleaks: Standardregeln plus Ausnahmen für dokumentierte Platzhalter.
+#
+# Grundsatz: echte Tokens/Keys gehören nie ins Repo und auch nicht in *.md.
+# Erlaubt sind Platzhalter wie HF_TOKEN="...", API_KEY=<dein-key>,
+# TOKEN=$HF_TOKEN oder apikey: not-needed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Platzhalter in Dokumentation und Beispielen"
+regexTarget = "match"
+regexes = [
+  '''(?i)(not[-_]needed|change[-_]?me|placeholder|example|beispiel|dummy|sample|redacted|dein[e]?n?|your|einfügen|eintragen|ersetzen|xxx+)''',
+  '''^(?:\$|\.\.\.|…|<.*>|\{\{.*\}\}|\*+|-+)$''',
+]
+paths = ['''(?i)\.md$''']
+
+[[allowlists]]
+description = "Unbedenkliche Dummy-Werte in Konfiguration und Provider-Templates"
+regexTarget = "match"
+regexes = ['''not-needed''']
+paths = ['''(?i)\.j2$''']
+
+[[allowlists]]
+description = "Test-Fixtures der Docs-Prüfung: Fake-Tokens werden zur Laufzeit zusammengesetzt"
+paths = ['''^tools/test_check_docs_secrets\.py$''']
+
+[[allowlists]]
+description = "Generierte Python-Artefakte (nicht versioniert)"
+paths = ['''__pycache__/''', '''\.pyc$''']

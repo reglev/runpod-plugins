@@ -1,0 +1,18 @@
+[package]
+name = "runpod-comfyui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "ComfyUI Runpod profiles, workflows and native CLI"
+publish = false
+
+[[bin]]
+name = "runpod-comfyui"
+path = "src/main.rs"
+
+[dependencies]
+runpod-plugin-api = { git = "ssh://git@github.com/reglev/runpod-rs.git", rev = "9c46191e79cd782e5dd17f0380ce3f547d483fd4" }
+runpod-profile-cli = { git = "ssh://git@github.com/reglev/runpod-rs.git", rev = "9c46191e79cd782e5dd17f0380ce3f547d483fd4" }
+
+[dev-dependencies]
+serde_json = "1"

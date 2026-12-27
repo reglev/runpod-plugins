@@ -1,0 +1,19 @@
+# Maschinenspezifischer Zustand und Secrets — nie versionieren
+.env
+*.env.local
+.active-conf
+**/moe-cache.env
+.bench/
+**/.tunnel/
+
+# Generierte Artefakte
+__pycache__/
+*.pyc
+
+# Editor/OS
+.DS_Store
+.idea/
+.vscode/
+
+# Rust build output
+/target

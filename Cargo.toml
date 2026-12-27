@@ -1,0 +1,3 @@
+[workspace]
+members = ["llm", "comfyui"]
+resolver = "2"
