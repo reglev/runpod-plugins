@@ -29,11 +29,10 @@ models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 
 ## Installation
 
-This repository contains no code to build. The CLI `rp` lives in the private
+This repository contains no code to build. The CLI `rp` lives in the
 [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository.
-Requirements: [Rust](https://rustup.rs/) 1.95 or newer, Git with HTTPS access
-(e.g. via `gh auth login`) to that repository, and an OpenSSH client
-(`ssh -V`). On Windows the installed binary is `rp.exe`.
+Requirements: [Rust](https://rustup.rs/) 1.95 or newer, Git, and an OpenSSH
+client (`ssh -V`). On Windows the installed binary is `rp.exe`.
 
 > **Note:** The crates use `edition = "2024"`. Distribution packages are often
 > too old (e.g. Ubuntu 24.04 ships Cargo 1.75) and fail with
@@ -317,9 +316,7 @@ Windows they run through the Bash of Git for Windows. Using the plugins needs
 no shell at all: the workspaces are data read by `rp` (`rp.exe` on Windows).
 The CI job "Workspaces with rp" installs `rp` from `runpod-rs` and runs
 `describe`, `doctor`, `profiles list` and `start --dry-run` against both
-example workspaces on Linux, Windows and macOS. Because `runpod-rs` is private,
-that job needs the repository secret `RUNPOD_RS_TOKEN` (fine-grained personal
-access token with read access to `reglev/runpod-rs`).
+example workspaces on Linux, Windows and macOS.
 
 ## Further documentation
 

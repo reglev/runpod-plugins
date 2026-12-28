@@ -40,16 +40,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - name: Grant Cargo access to the private runpod-rs repository
-        env:
-          RUNPOD_RS_TOKEN: ${{ secrets.RUNPOD_RS_TOKEN }}
-        run: |
-          if [ -z "$RUNPOD_RS_TOKEN" ]; then
-            echo "::error::Secret RUNPOD_RS_TOKEN is not set (fine-grained PAT with read access to reglev/runpod-rs)."
-            exit 1
-          fi
-          git config --global url."https://x-access-token:${RUNPOD_RS_TOKEN}@github.com/".insteadOf "https://github.com/"
-        shell: bash
       - name: Install rp from runpod-rs main
         run: cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
         shell: bash
