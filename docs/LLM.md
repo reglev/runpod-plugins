@@ -1,6 +1,6 @@
 # LLM on Runpod — profiles and commands
 
-**Run a local, OpenAI-compatible LLM on a Runpod GPU with reproducible profiles, a persistent model volume and a slim native CLI.** `runpod-llm` starts and stops pods, waits for the service, sets up an SSH tunnel when needed and switches engines inside the same pod when profiles allow it. You need neither Cockpit nor local Bash, Python or `runpodctl`.
+**Run a local, OpenAI-compatible LLM on a Runpod GPU with reproducible profiles, a persistent model volume and a slim native CLI.** `rp` starts and stops pods, waits for the service, sets up an SSH tunnel when needed and switches engines inside the same pod when profiles allow it. You need neither Cockpit nor local Bash, Python or `runpodctl`.
 
 [Quick start](#quick-start) · [Profiles](#profiles) · [Commands](#commands) · [API and tunnel](#api-and-tunnel) · [Costs and security](#costs-and-security) · [Troubleshooting](#troubleshooting)
 
@@ -15,22 +15,22 @@ The example profile contains neutral values and no credentials. Before every liv
 
 ## Requirements
 
-- **On your machine:** the native `runpod-llm` binary, an OpenSSH client (`ssh -V`) and an SSH public key registered with Runpod. No local Bash, Python, Cockpit or `runpodctl` is required. The CLI uses the system `ssh` client; existing `~/.runpod/ssh/runpodctl-ssh-key` or `RunPod-Key-Go` keys are picked up automatically as identities, otherwise your normal SSH configuration or agent is used.
+- **On your machine:** the native `rp` binary, an OpenSSH client (`ssh -V`) and an SSH public key registered with Runpod. No local Bash, Python, Cockpit or `runpodctl` is required. The CLI uses the system `ssh` client; existing `~/.runpod/ssh/runpodctl-ssh-key` or `RunPod-Key-Go` keys are picked up automatically as identities, otherwise your normal SSH configuration or agent is used.
 - **On the pod:** a Linux container with Bash and `curl` (for the service check). Provisioning runs as a Bash script on the pod; your machine connects only via OpenSSH.
 - **Account:** your Runpod API key lives in the operating system keychain. Live commands always select the account explicitly with `--account <id>`.
-- **Building from source:** Rust 1.88 or newer and Git with HTTPS access (e.g. via `gh auth login`) to the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs). The finished CLI statically embeds these libraries.
+- **Installing the CLI:** Rust 1.88 or newer and Git with HTTPS access (e.g. via `gh auth login`) to the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs), which contains `rp`. The finished CLI statically embeds all libraries.
 - **Gated models:** accepted license and a read-only token, for example a [Hugging Face token](https://huggingface.co/settings/tokens). Native provisioning sends no auth headers; load gated files onto the network volume before starting. See [`.env.example`](../.env.example) for local environment variables; tokens are never committed.
 
 ## Quick start
 
-The commands below assume `runpod-llm` is installed in your `PATH`. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. Change into the example workspace once (`cd llm/example`) and omit `--root`; use `--root /path/to/workspace` only when pointing at another workspace. See [Own profiles and workspaces](#own-profiles-and-workspaces).
+The commands below assume `rp` is installed in your `PATH`. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. Change into the example workspace once (`cd llm/example`) and omit `--root`; use `--root /path/to/workspace` only when pointing at another workspace. See [Own profiles and workspaces](#own-profiles-and-workspaces).
 
-### 1. Build
+### 1. Install the CLI
 
 ```bash
+cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
 git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
-cargo install --locked --path llm
 ```
 
 ### 2. Store the account in the system keychain
@@ -48,9 +48,9 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 
 ```bash
 cd llm/example
-runpod-llm profiles list
-runpod-llm status --profile qwen38-vllm
-runpod-llm doctor
+rp profiles list
+rp status --profile qwen38-vllm
+rp doctor
 ```
 
 `profiles list` works without network access. The **profile ID** is shown in its first column: it is the folder name under `conf/` (here `qwen38-vllm`), or `@root` for a `config.env` at the workspace root. A workspace can hold multiple profiles, so commands such as `status`, `start` and `stop` require `--profile <ID>`. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engines, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
@@ -61,20 +61,20 @@ runpod-llm doctor
 cd llm/example
 
 # Validate locally — no Runpod contact, account or changes:
-runpod-llm start --profile qwen38-vllm --dry-run
+rp start --profile qwen38-vllm --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-runpod-llm start --profile qwen38-vllm --account ACCOUNT_ID --confirm
+rp start --profile qwen38-vllm --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop:
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-runpod-llm status --profile qwen38-vllm
-runpod-llm status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
+rp status --profile qwen38-vllm
+rp status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-runpod-llm stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
+rp stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name qwen-vllm
 ```
 
@@ -125,13 +125,13 @@ The CLI works directly from this folder:
 
 ```bash
 cd /path/to/my-workspace
-runpod-llm profiles list
-runpod-llm status --profile qwen38-vllm
-runpod-llm doctor
-runpod-llm start --profile qwen38-vllm --dry-run
+rp profiles list
+rp status --profile qwen38-vllm
+rp doctor
+rp start --profile qwen38-vllm --dry-run
 ```
 
-Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source's `example/conf/` layout: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `runpod-llm` standalone requires neither Cockpit nor the plugin source at runtime once the binary is built.
+Runpod Cockpit keeps the **plugin source** (`runpod-plugins/llm` or its clone) separate from the **workspace** (your personal profiles). For an empty workspace, Cockpit copies only native data from the source's `example/conf/` layout: `runpod-plugin.toml`, `config.env`, profile configs, model manifests, `workflows/**/*.json` and public root `opencode-provider*.json.j2` templates. Scripts, archived files, batches, logs, `.env`, `.active-conf`, tunnel state and secrets are not copied. A non-empty compatible workspace with the same plugin ID is reused unchanged. Using `rp` standalone requires neither Cockpit nor the plugin source at runtime once the binary is installed.
 
 On `start`, the volume and pod are found or created based on the profile. An already running, healthy target pod does not trigger an engine restart. `switch-engine` is allowed only between explicitly compatible profiles (`INPLACE_SWITCH=1`, matching `INPLACE_POD_NAMES`, same volume, GPU and template).
 
@@ -139,19 +139,20 @@ On `start`, the volume and pod are found or created based on the profile. An alr
 
 | Command | Effect |
 |---|---|
-| `runpod-llm profiles list [--json]` | List profiles offline |
-| `runpod-llm doctor [--json]` | Validate project directory and profile configuration without changes |
-| `runpod-llm status --profile <id>` | Show profile metadata offline |
-| `runpod-llm status --profile <id> --account <account> --pod-id <pod-id>` | Check pod status and container uptime live; pod name must match the profile |
-| `runpod-llm start --profile <id> --dry-run` | Validate request locally without Runpod contact, account or changes |
-| `runpod-llm start --profile <id> --account <account> --confirm` | Ensure volume/pod, start service, set up tunnel and run provisioning |
-| `runpod-llm stop --profile <id> --account <account> --confirm --pod-id <pod-id> --pod-name <pod-name>` | Remove the exactly confirmed pod; volume and models remain |
-| `runpod-llm switch-engine --profile <target> --dry-run --pod-id <pod-id> --pod-name <old-pod-name>` | Validate in-place switch locally |
-| `runpod-llm switch-engine --profile <target> --account <account> --confirm --pod-id <pod-id> --pod-name <old-pod-name>` | Switch engine in the running, exactly confirmed pod and rename the pod |
-| `runpod-llm repair-tunnel --profile <id> --account <account> --confirm [--pod-id <pod-id> --pod-name <pod-name>]` | Rebuild only the SSH tunnel to an existing pod |
+| `rp profiles list [--json]` | List profiles offline |
+| `rp doctor [--json]` | Validate project directory and profile configuration without changes |
+| `rp status --profile <id>` | Show profile metadata offline |
+| `rp status --profile <id> --account <account> --pod-id <pod-id>` | Check pod status and container uptime live; pod name must match the profile |
+| `rp start --profile <id> --dry-run` | Validate request locally without Runpod contact, account or changes |
+| `rp start --profile <id> --account <account> --confirm [--retry-loops <n> --retry-wait <seconds>]` | Ensure volume/pod, start service, set up tunnel and run provisioning |
+| `rp stop --profile <id> --account <account> --confirm --pod-id <pod-id> --pod-name <pod-name>` | Remove the exactly confirmed pod; volume and models remain |
+| `rp switch-engine --profile <target> --dry-run --pod-id <pod-id> --pod-name <old-pod-name>` | Validate in-place switch locally |
+| `rp switch-engine --profile <target> --account <account> --confirm --pod-id <pod-id> --pod-name <old-pod-name>` | Switch engine in the running, exactly confirmed pod and rename the pod |
+| `rp repair-tunnel --profile <id> --account <account> --confirm [--pod-id <pod-id> --pod-name <pod-name>]` | Rebuild only the SSH tunnel to an existing pod |
 
 - `--dry-run` validates the request strictly locally (profile, configuration and required flags such as `--pod-id`/`--pod-name` for `stop` and `switch-engine`). It contacts no Runpod API, needs no account and changes nothing; it is not a live cost estimate.
 - `--account` is required for write actions and reads the key only from the system keychain. Accounts are never guessed from project files or environment variables. `--dry-run` needs no account.
+- `--retry-loops <n>` (up to 1000) repeats `start` after an explicit GPU capacity rejection, waiting `--retry-wait <seconds>` (5–3600, default 15) in between — the same loop as the Cockpit retry. On Runpod the GPU is very often unavailable in the chosen region for a short time, and a few attempts in a row usually succeed. Any other failure ends the command immediately; `Ctrl+C` cancels the wait.
 - `--confirm` explicitly confirms a write action. `stop` and `switch-engine` additionally require the exact pod ID and exact pod name. For `start` and `repair-tunnel` both are optional; if supplied, they must be given together and match exactly.
 - The live query `status --account … --pod-id …` checks pod status and `container_running`; it does not prove that engine or tunnel are ready. `start` waits for service readiness and sets up the tunnel.
 - `--root <path>` selects a different project directory than the current one; `--help` shows all options.
@@ -162,13 +163,13 @@ An engine switch is allowed only between two profiles that share the same volume
 
 ```bash
 # Target profile and old pod name must match exactly:
-runpod-llm switch-engine --profile NEW_PROFILE --dry-run \
+rp switch-engine --profile NEW_PROFILE --dry-run \
   --pod-id POD_ID --pod-name OLD_POD_NAME
-runpod-llm switch-engine --profile NEW_PROFILE --account ACCOUNT_ID --confirm \
+rp switch-engine --profile NEW_PROFILE --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name OLD_POD_NAME
 
 # Rebuild only the tunnel while the pod is running and the server is healthy:
-runpod-llm repair-tunnel --profile qwen38-vllm --account ACCOUNT_ID --confirm
+rp repair-tunnel --profile qwen38-vllm --account ACCOUNT_ID --confirm
 ```
 
 A switch stops the previous engine, starts the new one in the same pod and renames the pod to the target name. No new pod or pod ID is created. `--pod-name` is always the old name of the running pod.
@@ -207,7 +208,7 @@ The template [`llm/opencode-provider.json.j2`](../llm/opencode-provider.json.j2)
 |---|---|
 | `ssh` missing or SSH precheck fails | Install an OpenSSH client, check `ssh -V` and register the public key with your Runpod account (`doctor` checks only project and profiles) |
 | `stop` or `switch-engine` is rejected | Provide the exact `--pod-id` and `--pod-name`; for `switch-engine`, `--pod-name` is the old pod name and `--profile` is the target profile |
-| GPU unavailable | Volume and profile are bound to a location. Try another profile/region with a matching volume or retry later |
+| GPU unavailable | Volume and profile are bound to a location. Retry automatically with `start --retry-loops 60` (usually a short, temporary shortage), or try another profile/region with a matching volume |
 | Start hangs during model download | SSH connection may drop; run `start` again. Watch download progress in the terminal and check volume capacity |
 | First request: 499 or SSL EOF | The public proxy cuts after about 60 s; check the loopback tunnel with `status` and run `repair-tunnel` if needed |
 | Ollama unreachable | Check `status`; inspect pod logs at `/workspace/setup.log` and `/workspace/ollama-server.log` |
@@ -222,4 +223,4 @@ The template [`llm/opencode-provider.json.j2`](../llm/opencode-provider.json.j2)
 
 - [OpenCode](https://opencode.ai/) · [Hugging Face tokens](https://huggingface.co/settings/tokens)
 - [Runpod Console](https://console.runpod.io/) · [Runpod documentation](https://docs.runpod.io/) · [Runpod API keys](https://console.runpod.io/user/credentials)
-- [ComfyUI guide](COMFYUI.md) · Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · Shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)
+- [ComfyUI guide](COMFYUI.md) · Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · CLI `rp` and shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)
