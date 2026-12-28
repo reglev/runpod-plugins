@@ -1,129 +1,129 @@
-# Modell-Manifest für den Sync per SSH auf das Network Volume.
+# Model manifest for the sync via SSH onto the network volume.
 #
-# Format je Zeile:  <relativer Pfad unter COMFYUI_MODELS_DIR>  <download-url>
-# Leerzeilen und Zeilen, die mit '#' beginnen, werden ignoriert.
-# Bereits vorhandene Dateien werden NICHT erneut heruntergeladen (idempotent) —
-# das ist der Mechanismus, der Modelle über neue Pods hinweg "sofort verfügbar"
-# macht, solange dasselbe Network Volume wieder angehängt wird.
+# Format per line:  <relative path under COMFYUI_MODELS_DIR>  <download-url>
+# Blank lines and lines starting with '#' are ignored.
+# Files that already exist are NOT downloaded again (idempotent) —
+# this is the mechanism that makes models "immediately available" across new
+# pods, as long as the same network volume is attached again.
 #
-# Neues Modell hinzufügen: einfach eine Zeile anhängen und erneut mit
-# 'runpod-comfyui start --profile 4090' starten — nur die neue Zeile löst einen
-# Download aus.
+# Adding a new model: simply append a line and start again with
+# 'rp start --profile 4090' — only the new line triggers a download.
 
-# SD1.5 (v1-5-pruned-emaonly-fp16, 2.1 GB) wurde 2026-09-13 vollständig entfernt:
-# Qualität nicht brauchbar, Checkpoint auf dem Volume gelöscht (Bestand-Lichtung).
+# SD1.5 (v1-5-pruned-emaonly-fp16, 2.1 GB) was removed completely on 2026-09-13:
+# quality not usable, checkpoint deleted from the volume (inventory cleanup).
 
-# Qwen-Image (≈29.6 GB fp8-Block) wurde aus dem Manifest entfernt (Disk-Budget der
-# 100-GB-Volume): Z-Image Turbo + FLUX.2 Klein 9B decken den lokalen
-# T2I-Bedarf besser/schneller ab.
+# Qwen-Image (≈29.6 GB fp8 block) was removed from the manifest (disk budget of the
+# 100 GB volume): Z-Image Turbo + FLUX.2 Klein 9B cover the local
+# T2I needs better/faster.
 
-# --- MiniMax H3 (FL2VA, lokale Bildausgabe + Video inkl. Audio) ---
-# Gesamt ~44.3 GB. H3 ist ein 33B-Video-Audio-Modell (nicht primär für Bilder);
-# lokale Bildgenerierung via Custom-Node-Pack, das ein 5-Frame-Paket erzeugt und
-# den besten Still extrahiert (siehe 'install_custom_nodes' / CUSTOM_NODES in
-# config.env). Benötigt ComfyUI >= 0.30 (nativer H3-Support), Comfy-Org/MiniMax-H3
-# ist public (kein Token nötig). Lizenz: MiniMax H3 Community License Agreement —
-# NICHT Apache 2.0, kommerzielle Nutzung prüfen (see docs/COMFYUI.md).
-# Seit 2026-09-20 auch für VIDEO inkl. nativem Stereo-Audio (T2V/I2V, Workflows
-# h3-t2v-audio.json / h3-i2v-audio.json): native Core-Nodes MiniMaxH3ImageToVideo
-# + VAEDecodeAudio/CreateVideo, Subgraph-Format. Audio-VAE braucht ausschließlich
-# der Video-Pfad (Bildausgabe weiterhin ohne). Für Video zusätzlich ComfyMath-
-# Expression/ComfySwitchNode — falls im installierten Core fehlend: ComfyUI-Verzeichnis
-# auf dem Volume per 'git pull' aktualisieren und neu starten (wie beim H3-Setup).
-# Quelle: docs.comfy.org/tutorials/video/minimax/minimax-h3, Größen/Pfade per
-# HF-API + HEAD-Request gegengeprüft (2026-09-13 / 2026-09-20).
-# Diffusionsmodell FL2VA (T2I/I2I), pruned INT8 ConvRot (20.97 GB — empfohlen auf 24 GB VRAM)
+# --- MiniMax H3 (FL2VA, local image output + video incl. audio) ---
+# Total ~44.3 GB. H3 is a 33B video/audio model (not primarily for images);
+# local image generation via a custom node pack that generates a 5-frame packet and
+# extracts the best still (see 'install_custom_nodes' / CUSTOM_NODES in
+# config.env). Requires ComfyUI >= 0.30 (native H3 support), Comfy-Org/MiniMax-H3
+# is public (no token needed). License: MiniMax H3 Community License Agreement —
+# NOT Apache 2.0, check commercial use (see docs/COMFYUI.md).
+# Since 2026-09-20 also for VIDEO incl. native stereo audio (T2V/I2V, workflows
+# h3-t2v-audio.json / h3-i2v-audio.json): native core nodes MiniMaxH3ImageToVideo
+# + VAEDecodeAudio/CreateVideo, subgraph format. The audio VAE is needed only by
+# the video path (image output still works without it). Video additionally needs
+# ComfyMath-Expression/ComfySwitchNode — if missing from the installed core: update
+# the ComfyUI directory on the volume via 'git pull' and restart (as for the H3 setup).
+# Source: docs.comfy.org/tutorials/video/minimax/minimax-h3, sizes/paths cross-checked
+# via HF API + HEAD request (2026-09-13 / 2026-09-20).
+# Diffusion model FL2VA (T2I/I2I), pruned INT8 ConvRot (20.97 GB — recommended on 24 GB VRAM)
 diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors  https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors
-# Qwen3-VL Text-Encoder, NVFP4-AWQ (15.69 GB)
+# Qwen3-VL text encoder, NVFP4-AWQ (15.69 GB)
 text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors  https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
-# Video-VAE (5.21 GB)
+# Video VAE (5.21 GB)
 vae/minimax_h3_video_vae_fp16.safetensors  https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors
-# Audio-VAE (0.56 GB, fp32) — VIDEO-PFLICHT: ohne sie ist das Video STUMM
-# (VAEDecodeAudio findet keine Audio-VAE). Nur für den Video-Pfad (T2V/I2V).
+# Audio VAE (0.56 GB, fp32) — VIDEO MANDATORY: without it the video is SILENT
+# (VAEDecodeAudio finds no audio VAE). Only for the video path (T2V/I2V).
 vae/minimax_h3_audio_vae_fp32.safetensors  https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors
-# Turbo-LoRA 8-Step (1.82 GB) — optional, aber vom offiziellen Template-Scan
-# erwartet ('turbo_mode' im Workflow: 20 -> 8 Steps, deutlich schneller, minimal
-# geringere Audio-/Motion-Qualität). Gleichwertig in Comfy-Org/MiniMax-H3 gepflegt.
+# Turbo LoRA 8-step (1.82 GB) — optional, but expected by the official template
+# scan ('turbo_mode' in the workflow: 20 -> 8 steps, much faster, slightly
+# lower audio/motion quality). Maintained equivalently in Comfy-Org/MiniMax-H3.
 loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors  https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors
-# Style-Embedding (0.5 MB, optional) — vom offiziellen Model-Scan erwartet;
-# Nutzung im Prompt: "embedding:minimaxh3_art_is_explosion"
+# Style embedding (0.5 MB, optional) — expected by the official model scan;
+# usage in the prompt: "embedding:minimaxh3_art_is_explosion"
 embeddings/minimaxh3_art_is_explosion.safetensors  https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/embeddings/minimaxh3_art_is_explosion.safetensors
 
-# --- FLUX.2 Klein 9B (distilliert, fp8 — passend zu FP8-Tensor-Cores der RTX 4090) ---
-# Gesamt ~17.2 GB. Diffusionsmodell-Repo ist GATED (FLUX Non-Commercial License) —
-# vor dem Download auf huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8 die Lizenz
-# akzeptieren und HF_TOKEN exportieren (see docs/COMFYUI.md).
-# Diffusionsmodell (8.79 GB, gated)
+# --- FLUX.2 Klein 9B (distilled, fp8 — matches the FP8 tensor cores of the RTX 4090) ---
+# Total ~17.2 GB. The diffusion model repo is GATED (FLUX Non-Commercial License) —
+# before downloading, accept the license on huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8
+# and export HF_TOKEN (see docs/COMFYUI.md).
+# Diffusion model (8.79 GB, gated)
 diffusion_models/flux-2-klein-9b-fp8.safetensors  https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8/resolve/main/flux-2-klein-9b-fp8.safetensors
-# Text-Encoder Qwen3-8B, fp8-mixed (8.07 GB)
+# Text encoder Qwen3-8B, fp8-mixed (8.07 GB)
 text_encoders/qwen_3_8b_fp8mixed.safetensors  https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-9b/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors
-# VAE: "small decoder" — die von Comfys eigenem Flux.2-Klein-9B-Distilled-Template
-# vorgeschriebene Variante (schnelleres Decoding, weniger VRAM), NICHT das normale
-# flux2-vae.safetensors (das ist für Flux.2 Dev, hier falsch/ungetestet). Öffentlich,
-# kein Token nötig. Quelle: github.com/Comfy-Org/workflow_templates,
-# templates/image_flux2_klein_image_edit_9b_distilled.json (Loader-Werte geprüft).
+# VAE: "small decoder" — the variant prescribed by Comfy's own Flux.2 Klein 9B
+# distilled template (faster decoding, less VRAM), NOT the regular
+# flux2-vae.safetensors (that one is for Flux.2 Dev, wrong/untested here). Public,
+# no token needed. Source: github.com/Comfy-Org/workflow_templates,
+# templates/image_flux2_klein_image_edit_9b_distilled.json (loader values checked).
 vae/full_encoder_small_decoder.safetensors  https://huggingface.co/black-forest-labs/FLUX.2-small-decoder/resolve/main/full_encoder_small_decoder.safetensors
 
-# LoRA: "Ultra Real - Klein 9B" (KL_9B_V4) von vizsumit, speziell für Flux.2 Klein 9B
-# trainiert (nicht die Krea2-Variante). 12.859 Downloads, 415/0 Daumen hoch/runter
-# auf Civitai (Stand 2026-09-06) — reduziert den "glatten KI-Look", mehr Haut-/
-# Stoff-Textur. Trigger-Prompt-Präfix laut Modellseite:
-# "This is a high-quality photograph of a ..." Empfohlene Stärke: 0.6-0.8.
-# Civitai verlangt CIVITAI_TOKEN auch für öffentliche Downloads (siehe .env.example).
+# LoRA: "Ultra Real - Klein 9B" (KL_9B_V4) by vizsumit, trained specifically for
+# Flux.2 Klein 9B (not the Krea2 variant). 12,859 downloads, 415/0 thumbs up/down
+# on Civitai (as of 2026-09-06) — reduces the "smooth AI look", more skin/fabric
+# texture. Trigger prompt prefix according to the model page:
+# "This is a high-quality photograph of a ..." Recommended strength: 0.6-0.8.
+# Civitai requires CIVITAI_TOKEN even for public downloads (see .env.example).
 loras/ultra_real_klein9b_v4.safetensors  https://civitai.com/api/download/models/2846977?fileId=2733052&type=Model&format=SafeTensor
 
-# --- Z-Image Turbo (Alibaba/Tongyi Lab, 6B, Apache 2.0 — voll kommerzielle Lizenz) ---
-# Gesamt ~20.7 GB. bf16-Vollversion (nicht int8/nvfp4-Quantisierung) für beste Qualität,
-# passt komfortabel in 24GB VRAM (Peak-Bedarf ~12-13GB, Text-Encoder wird vor dem
-# Diffusions-Pass wieder entladen). Öffentlich, kein Token nötig. Nur 8 Sampling-Steps
-# (KSampler: steps=8, cfg=1, sampler=res_multistep, scheduler=simple), ~2-3s/Bild auf
-# der RTX 4090. Quelle: docs.comfy.org/tutorials/image/z-image/z-image-turbo,
-# Dateipfade per HF-Model-API gegengeprüft.
+# --- Z-Image Turbo (Alibaba/Tongyi Lab, 6B, Apache 2.0 — fully commercial license) ---
+# Total ~20.7 GB. Full bf16 version (not int8/nvfp4 quantization) for best quality,
+# fits comfortably in 24GB VRAM (peak demand ~12-13GB, the text encoder is unloaded
+# again before the diffusion pass). Public, no token needed. Only 8 sampling steps
+# (KSampler: steps=8, cfg=1, sampler=res_multistep, scheduler=simple), ~2-3s/image on
+# the RTX 4090. Source: docs.comfy.org/tutorials/image/z-image/z-image-turbo,
+# file paths cross-checked via the HF model API.
 diffusion_models/z_image_turbo_bf16.safetensors  https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors
 text_encoders/qwen_3_4b.safetensors  https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors
 vae/ae.safetensors  https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors
 
-# --- H3-LoRAs (zum manuellen Einbau, NICHT im Default-Workflow) ---
-# Beide sind Video-basierte Adapter und erzeugen im T2I-Standbild-Pfad (5 Frames ->
-# bestes Frame via optimize_for_still) Unschärfe/Artefakte — deshalb 2026-09-13 aus
-# h3-t2i-fl2va.json entfernt. Für Workflow-Experimente in ComfyUI-MM-H3-Image-Studio
-# laden (LoraLoaderModelOnly zwischen UNETLoader und H3ImageSamplingPreset, Stärke
-# starten bei 0.5, Triggerwort 'r34l1sm').
-# 1) fal/MiniMax-H3-Realism-People-LoRA (125 MB): Video-fokussiert (Rank 32, 1500
-#    Steps), realistische Personen/Haut im Video; im Standbild unscharf.
-# 2) prithivMLmods/MiniMax-H3-Facial-Realism-CloseUp (71 MB): experimenteller
-#    Face-CloseUp-LoRA (Trigger 'Facial Realism') — laut Autor Artefakt-Risiko.
+# --- H3 LoRAs (for manual integration, NOT in the default workflow) ---
+# Both are video-based adapters and produce blur/artifacts in the T2I still-image
+# path (5 frames -> best frame via optimize_for_still) — therefore removed from
+# h3-t2i-fl2va.json on 2026-09-13. Load them for workflow experiments in
+# ComfyUI-MM-H3-Image-Studio (LoraLoaderModelOnly between UNETLoader and
+# H3ImageSamplingPreset, start with strength 0.5, trigger word 'r34l1sm').
+# 1) fal/MiniMax-H3-Realism-People-LoRA (125 MB): video-focused (rank 32, 1500
+#    steps), realistic people/skin in video; blurry in still images.
+# 2) prithivMLmods/MiniMax-H3-Facial-Realism-CloseUp (71 MB): experimental
+#    face close-up LoRA (trigger 'Facial Realism') — artifact risk according to the author.
 loras/h3-realism-people-t2v-i2v-r2v.safetensors  https://huggingface.co/fal/MiniMax-H3-Realism-People-LoRA/resolve/main/h3-realism-people-t2v-i2v-r2v.safetensors
 loras/minimax-h3-facial-realism-closeup-cp2000.safetensors  https://huggingface.co/prithivMLmods/MiniMax-H3-Facial-Realism-CloseUp/resolve/main/minimax-h3-facial-realism-closeup-cp2000.safetensors
 
-# --- FLUX 3 Image Klein (distilled, BFL, 2026-10-15 — "neuestes Flux-Turbo") ---
-# 5,6B, 16 Steps @ CFG 1 (distilled = Turbo). FLUX Kommunity License, Repo gated
-# (auto): vor dem ersten Sync auf huggingface.co/black-forest-labs/flux-3-image-klein-comfy
-# die Lizenz akzeptieren (mit dem HF_TOKEN-Account!), sonst 403 beim Download.
-# Gesamt ~11,0 GB — passt in den Rest der 100-GB-Volume (~17,5 GB frei, Stand 2026-11).
-# Offizielles Comfy-Template: conf/4090/workflows/flux3-klein-distilled-t2i.json
-# (Quelle: github.com/Comfy-Org/workflow_templates image_flux3_klein_distilled_t2i.json).
-# Braucht ComfyUI-Core >= 0.30+ (TextGenerate/ComfySwitchNode/Flux3LayoutPrompt) —
-# der Core wird beim Start nicht aktualisiert; falls Nodes fehlen: auf dem Pod im
-# ComfyUI-Verzeichnis 'git pull' + Neustart (see docs/COMFYUI.md).
-# Template-Notiz: mit >24 GB VRAM wäre bf16 besser — 4090 (24 GB) → int8-convrot korrekt.
-# Diffusionsmodell (int8-convrot, 5,83 GB)
+# --- FLUX 3 Image Klein (distilled, BFL, 2026-10-15 — "newest Flux Turbo") ---
+# 5.6B, 16 steps @ CFG 1 (distilled = Turbo). FLUX Kommunity License, repo gated
+# (auto): before the first sync, accept the license on
+# huggingface.co/black-forest-labs/flux-3-image-klein-comfy (with the HF_TOKEN
+# account!), otherwise 403 on download.
+# Total ~11.0 GB — fits into the rest of the 100 GB volume (~17.5 GB free as of 2026-11).
+# Official Comfy template: conf/4090/workflows/flux3-klein-distilled-t2i.json
+# (source: github.com/Comfy-Org/workflow_templates image_flux3_klein_distilled_t2i.json).
+# Requires ComfyUI core >= 0.30+ (TextGenerate/ComfySwitchNode/Flux3LayoutPrompt) —
+# the core is not updated on start; if nodes are missing: 'git pull' in the ComfyUI
+# directory on the pod + restart (see docs/COMFYUI.md).
+# Template note: with >24 GB VRAM bf16 would be better — 4090 (24 GB) → int8-convrot is correct.
+# Diffusion model (int8-convrot, 5.83 GB)
 diffusion_models/flux3-image-klein-int8-convrot.safetensors  https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors
-# Text-Encoder Qwen3-VL-4B (int8-convrot, 4,86 GB)
+# Text encoder Qwen3-VL-4B (int8-convrot, 4.86 GB)
 text_encoders/qwen3vl_4b_int8_convrot.safetensors  https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors
-# VAE (0,34 GB) — gleiche Datei wie für Flux.2 Dev; liegt hier noch NICHT auf dem Volume
-# (das Klein-9B-Profil nutzt full_encoder_small_decoder.safetensors)
+# VAE (0.34 GB) — same file as for Flux.2 Dev; NOT yet on the volume here
+# (the Klein 9B profile uses full_encoder_small_decoder.safetensors)
 vae/flux2-vae.safetensors  https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors
-# OPTIONAL: Prompt-Upsampler (Qwen3.5-9B, w4a8, 6,72 GB) — 2026-11-01 wurde der
-# Upsampler-Zweig AUS dem Workflow entfernt (ComfyUI validiert Loader-Nodes auch
-# in inaktiven Pfaden; Disk-Budget ~7 GB reichte nicht). Der Switch-Weg
-# (roher Prompt) bleibt dauerhaft aktiv. Zum Reaktivieren: Datei herunterladen,
-# Branch zurücksetzen (Original: github.com/Comfy-Org/workflow_templates
-# image_flux3_klein_distilled_t2i.json) und Disk prüfen.
+# OPTIONAL: prompt upsampler (Qwen3.5-9B, w4a8, 6.72 GB) — on 2026-11-01 the
+# upsampler branch was REMOVED from the workflow (ComfyUI validates loader nodes
+# even in inactive paths; the ~7 GB disk budget was not enough). The switch path
+# (raw prompt) stays permanently active. To re-enable: download the file,
+# restore the branch (original: github.com/Comfy-Org/workflow_templates
+# image_flux3_klein_distilled_t2i.json) and check the disk.
 #text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors  https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors
 
-# Hinweis Video-Modelle: Seit 2026-09-20 läuft auf der 4090 H3-T2V/I2V inkl. Audio
-# (siehe H3-Block oben, Workflows h3-t2v-audio.json / h3-i2v-audio.json). Die großen
-# Quality-Video-Modelle (Wan 2.2 TI2V-5B ~18.15 GB, Wan 2.2 I2V-14B fp16 ~54 GB)
-# bleiben weiterhin bewusst nicht auf der 4090 (zu langsam / zu wenig VRAM) und
-# gehören in ein eigenes Profil mit passender GPU und eigenem Volume.
+# Note on video models: since 2026-09-20 H3 T2V/I2V incl. audio runs on the 4090
+# (see the H3 block above, workflows h3-t2v-audio.json / h3-i2v-audio.json). The large
+# quality video models (Wan 2.2 TI2V-5B ~18.15 GB, Wan 2.2 I2V-14B fp16 ~54 GB)
+# deliberately remain off the 4090 (too slow / too little VRAM) and belong
+# in a separate profile with a suitable GPU and its own volume.

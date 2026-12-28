@@ -1,13 +1,13 @@
-# Modell für qwen38-vllm (vLLM-natives safetensors, KEIN GGUF).
-# Format: <datei>  <url> (zwei Leerzeichen). Alle Dateien landen flach in
-# $VLLM_MODEL_DIR (/workspace/vllm/models/qwen38-flash-next-nvfp4 auf dem
-# Volume "llm-vllm"). Download ist resumierbar (.part + curl -C -); vorhandene
-# Dateien werden übersprungen.
+# Model for qwen38-vllm (vLLM-native safetensors, NOT GGUF).
+# Format: <file>  <url> (two spaces). All files are placed flat in
+# $VLLM_MODEL_DIR (/workspace/vllm/models/qwen38-flash-next-nvfp4 on the
+# volume "llm-vllm"). Downloads are resumable (.part + curl -C -); existing
+# files are skipped.
 #
-# nvidia/Qwen3.8-Flash-Next-NVFP4 = ModelOpt MIXED_PRECISION (NVFP4 Experts,
-# FP8 Attention/MTP/PLE, BF16 Rest), 132,7 GB. Die FP8-PLE-Tabelle allein ist
-# model-fp8-mtp-ple.safetensors (53,7 GB); sie wird per --engram-config
-# ausgelagert (Default cpu_offload, siehe config.env).
+# nvidia/Qwen3.8-Flash-Next-NVFP4 = ModelOpt MIXED_PRECISION (NVFP4 experts,
+# FP8 attention/MTP/PLE, BF16 for the rest), 132.7 GB. The FP8 PLE table alone is
+# model-fp8-mtp-ple.safetensors (53.7 GB); it is offloaded via --engram-config
+# (default cpu_offload, see config.env).
 
 chat_template.jinja  https://huggingface.co/nvidia/Qwen3.8-Flash-Next-NVFP4/resolve/main/chat_template.jinja
 config.json  https://huggingface.co/nvidia/Qwen3.8-Flash-Next-NVFP4/resolve/main/config.json
