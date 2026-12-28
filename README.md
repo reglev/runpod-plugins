@@ -31,7 +31,7 @@ models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 
 This repository contains no code to build. The CLI `rp` lives in the private
 [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository.
-Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with HTTPS access
+Requirements: [Rust](https://rustup.rs/) 1.95 or newer, Git with HTTPS access
 (e.g. via `gh auth login`) to that repository, and an OpenSSH client
 (`ssh -V`). On Windows the installed binary is `rp.exe`.
 
@@ -40,7 +40,7 @@ Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with HTTPS access
 > `feature 'edition2024' is required`. Do not add `cargo-features` as the error
 > suggests; install a current toolchain via [rustup](https://rustup.rs/)
 > instead and make sure `~/.cargo/bin` comes before `/usr/bin` in your `PATH`
-> (`cargo --version` must report 1.88 or newer).
+> (`cargo --version` must report 1.95 or newer).
 
 Install `rp` into your `PATH` and clone this repository for the examples:
 
@@ -309,7 +309,17 @@ tools/install-git-hooks.sh   # sets core.hooksPath=.githooks
 runs `gitleaks` over the staged changes (required; install it from the
 [gitleaks releases](https://github.com/gitleaks/gitleaks/releases)) and
 runs the docs check. `pre-push` runs `tools/check.sh` (syntax, docs, self-tests
-and, if installed, shfmt, ShellCheck and gitleaks). Both can be bypassed deliberately with `--no-verify`.
+and, if installed, shfmt, ShellCheck and gitleaks). Both can be bypassed
+deliberately with `--no-verify`.
+
+The shell scripts in `tools/` and `.githooks/` are developer tooling only; on
+Windows they run through the Bash of Git for Windows. Using the plugins needs
+no shell at all: the workspaces are data read by `rp` (`rp.exe` on Windows).
+The CI job "Workspaces with rp" installs `rp` from `runpod-rs` and runs
+`describe`, `doctor`, `profiles list` and `start --dry-run` against both
+example workspaces on Linux, Windows and macOS. Because `runpod-rs` is private,
+that job needs the repository secret `RUNPOD_RS_TOKEN` (fine-grained personal
+access token with read access to `reglev/runpod-rs`).
 
 ## Further documentation
 

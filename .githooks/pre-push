@@ -10,7 +10,7 @@ set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT" || exit 1
 
-# Bei reinen Branch-/Tag-Löschungen nichts prüfen (kein neuer Inhalt).
+# Nothing to check for pure branch/tag deletions (no new content).
 delete_only=1
 while read -r _local_ref local_sha remote_ref _remote_sha; do
   [ -n "${remote_ref:-}" ] || continue
@@ -39,15 +39,15 @@ run_check() { # run_check <Label> <Befehl...>
   fi
 }
 
-skip_check() { # skip_check <Label> <Werkzeug>
-  printf '  %-22sübersprungen (fehlt: %s)\n' "$1" "$2"
+skip_check() { # skip_check <label> <tool>
+  printf '  %-22sskipped (missing: %s)\n' "$1" "$2"
 }
 
-echo "==> pre-push: lokale Prüfungen (Bypass: git push --no-verify)"
+echo "==> pre-push: local checks (bypass: git push --no-verify)"
 
 run_check "Syntax" ./tools/check.sh --only syntax
-run_check "Doku (keine Secrets)" ./tools/check.sh --only docs
-run_check "Selbsttests" ./tools/check.sh --only tests
+run_check "Docs (no secrets)" ./tools/check.sh --only docs
+run_check "Self-tests" ./tools/check.sh --only tests
 
 if command -v shfmt >/dev/null 2>&1; then
   run_check "Format (shfmt)" ./tools/check.sh --only format
@@ -69,8 +69,8 @@ fi
 
 if [ "${#FAILED[@]}" -gt 0 ]; then
   echo
-  echo "Push abgebrochen: ${FAILED[*]}" >&2
-  echo "Beheben oder bewusst mit 'git push --no-verify' umgehen." >&2
+  echo "Push aborted: ${FAILED[*]}" >&2
+  echo "Fix it, or bypass deliberately with 'git push --no-verify'." >&2
   exit 1
 fi
 

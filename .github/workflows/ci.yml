@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "23 4 * * 1"   # wöchentlich: neue gitleaks-Regeln / History-Drift
+    - cron: "23 4 * * 1"   # weekly: new gitleaks rules, history drift, rp changes
   workflow_dispatch:
 
 permissions:
@@ -21,13 +21,76 @@ env:
   GITLEAKS_VERSION: v8.30.1
 
 jobs:
+  # The plugin workspaces are data for the `rp` CLI from runpod-rs. This job
+  # proves that both examples load, validate and dry-run with the current `rp`
+  # on every supported platform; nothing here needs a Runpod account.
+  workspaces:
+    name: Workspaces with rp (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Grant Cargo access to the private runpod-rs repository
+        env:
+          RUNPOD_RS_TOKEN: ${{ secrets.RUNPOD_RS_TOKEN }}
+        run: |
+          if [ -z "$RUNPOD_RS_TOKEN" ]; then
+            echo "::error::Secret RUNPOD_RS_TOKEN is not set (fine-grained PAT with read access to reglev/runpod-rs)."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${RUNPOD_RS_TOKEN}@github.com/".insteadOf "https://github.com/"
+        shell: bash
+      - name: Install rp from runpod-rs main
+        run: cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
+        shell: bash
+      - name: LLM example workspace
+        working-directory: llm/example
+        run: |
+          set -euo pipefail
+          rp describe
+          rp doctor
+          rp profiles list --json | tee catalog.json
+          grep -q '"plugin":"runpod.llm"' catalog.json
+          grep -q '"id":"qwen38-vllm"' catalog.json
+          rp start --profile qwen38-vllm --dry-run
+          rm -f catalog.json
+        shell: bash
+      - name: ComfyUI example workspace
+        working-directory: comfyui/example
+        run: |
+          set -euo pipefail
+          rp describe
+          rp doctor
+          rp profiles list --json | tee catalog.json
+          grep -q '"plugin":"runpod.comfyui"' catalog.json
+          grep -q '"id":"4090"' catalog.json
+          rp start --profile 4090 --dry-run
+          # repair-tunnel is an LLM-only capability: expect UNSUPPORTED_ACTION, not a crash.
+          if rp --json repair-tunnel --profile 4090 --dry-run > unsupported.json; then
+            echo "::error::repair-tunnel must be rejected for the ComfyUI plugin"
+            exit 1
+          fi
+          grep -q '"code":"UNSUPPORTED_ACTION"' unsupported.json
+          rm -f catalog.json unsupported.json
+        shell: bash
+
   shell:
-    name: Shell (Syntax, shfmt, ShellCheck)
+    name: Tooling shell scripts (syntax, shfmt, ShellCheck)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
-      - name: Werkzeuge installieren
+      - name: Install tools
         run: |
           set -euo pipefail
           bin="$RUNNER_TEMP/bin"
@@ -44,21 +107,21 @@ jobs:
       - name: Syntax (bash -n)
         run: ./tools/check.sh --only syntax
 
-      - name: Formatierung (shfmt --check)
+      - name: Format (shfmt --check)
         run: ./tools/check.sh --only format
 
       - name: ShellCheck
         run: ./tools/check.sh --only shellcheck
 
   docs-and-secrets:
-    name: Doku & Secrets
+    name: Docs and secrets
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # komplette Historie für gitleaks
+          fetch-depth: 0   # full history for gitleaks
 
-      - name: gitleaks installieren
+      - name: Install gitleaks
         run: |
           set -euo pipefail
           bin="$RUNNER_TEMP/bin"
@@ -68,11 +131,11 @@ jobs:
           tar -xzf /tmp/gitleaks.tar.gz -C "$bin" gitleaks
           echo "$bin" >> "$GITHUB_PATH"
 
-      - name: Selbsttests der Prüfskripte
+      - name: Self-tests of the check scripts
         run: ./tools/check.sh --only tests
 
-      - name: Markdown ohne Credential-Werte
+      - name: Markdown without credential values
         run: ./tools/check.sh --only docs
 
-      - name: Secret-Scan (Arbeitsbaum + Historie)
+      - name: Secret scan (worktree and history)
         run: ./tools/check.sh --only secrets

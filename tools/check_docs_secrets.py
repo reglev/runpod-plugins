@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Blockiert echte Credentials in Markdown-Dokumenten.
+"""Blocks real credentials in Markdown documents.
 
-Regel des Repos: in *.md dürfen keine Credential-Werte stehen. Platzhalter sind
-erlaubt — z. B. ``HF_TOKEN="..."``, ``API_KEY=<dein-key>``, ``TOKEN=$HF_TOKEN``,
-``PASSWORD=xxx`` oder ``apikey: not-needed``.
+Repository rule: *.md files must not contain credential values. Placeholders
+are fine, e.g. ``HF_TOKEN="..."``, ``API_KEY=<your-key>``, ``TOKEN=$HF_TOKEN``,
+``PASSWORD=xxx`` or ``apikey: not-needed``.
 
-Geprüft werden alle von git verwalteten ``*.md``-Dateien (Fallback ohne git:
-rekursiv im aktuellen Verzeichnis). Exit 1 bei Fund, 0 wenn sauber.
-Eine Zeile lässt sich bewusst freigeben mit ``<!-- docsecret-ok: Begründung -->``.
+Checks every git-tracked ``*.md`` file (fallback without git: recursively in
+the current directory). Exit 1 on a finding, 0 when clean.
+A line can be allowed deliberately with ``<!-- docsecret-ok: reason -->``.
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ import re
 import subprocess
 import sys
 
-# Bekannte Token-Formate. Absichtlich konservativ: erst ab einer Länge, die bei
-# echten Schlüsseln üblich ist, damit Wörter wie "task-" nicht anschlagen.
+# Known token formats. Deliberately conservative: only from a length that is
+# usual for real keys, so that words like "task-" do not trigger.
 TOKEN_PATTERNS = [
     ("GitHub-Token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
     ("HuggingFace-Token", re.compile(r"\bhf_[A-Za-z0-9]{20,}\b")),
@@ -32,9 +32,9 @@ TOKEN_PATTERNS = [
     ("Private Key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
 
-# KEY=value / "key": "value" für credential-verdächtige Schlüsselnamen.
-# Nur Singular-Endungen: `completion_tokens=…` oder `max_tokens=…` sind Zahlen,
-# keine Credentials. Punkte im Schlüssel (`tok.pad_token=…`) sind Attributzugriff.
+# KEY=value / "key": "value" for credential-like key names.
+# Singular endings only: `completion_tokens=…` or `max_tokens=…` are numbers,
+# not credentials. Dots in the key (`tok.pad_token=…`) are attribute access.
 ASSIGNMENT = re.compile(
     r"""(?ix)
     \b([A-Za-z0-9_-]*(?:token|secret|passw(?:or)?d|api[_-]?key|access[_-]?key|
@@ -87,7 +87,7 @@ PLACEHOLDER_HINTS = (
 
 
 def is_placeholder(value: str) -> bool:
-    """True, wenn der Wert offensichtlich kein echtes Credential ist."""
+    """True when the value is obviously not a real credential."""
     v = value.strip().strip("\"'")
     if not v:
         return True
@@ -160,10 +160,10 @@ def check_line(text: str) -> list[str]:
     for match in ASSIGNMENT.finditer(text):
         key = match.group(1)
         value = next(g for g in match.groups()[1:] if g is not None)
-        # Tokenizer-Felder (pad_token=…, eos_token=…) sind keine Credentials.
+        # Tokenizer fields (pad_token=…, eos_token=…) are not credentials.
         if key.lower().lstrip("_") in TOKENIZER_KEYS:
             continue
-        # Kürzere Werte sind Prosa/Code-Fragmente (`secret = S3`), keine Keys.
+        # Shorter values are prose/code fragments (`secret = S3`), not keys.
         if len(value.strip()) < 6:
             continue
         if not is_placeholder(value):
@@ -174,7 +174,7 @@ def check_line(text: str) -> list[str]:
 def main() -> int:
     files = markdown_files()
     if not files:
-        print("check_docs_secrets: keine Markdown-Dateien gefunden")
+        print("check_docs_secrets: no Markdown files found")
         return 0
 
     problems = 0
@@ -183,14 +183,14 @@ def main() -> int:
             with open(path, encoding="utf-8", errors="replace") as fh:
                 lines = fh.readlines()
         except OSError as exc:
-            print(f"{path}: nicht lesbar ({exc})", file=sys.stderr)
+            print(f"{path}: not readable ({exc})", file=sys.stderr)
             problems += 1
             continue
         for lineno, line in enumerate(lines, 1):
             if "docsecret-ok" in line:
                 continue
             for finding in check_line(line):
-                print(f"{path}:{lineno}: mögliches Credential — {finding}")
+                print(f"{path}:{lineno}: possible credential: {finding}")
                 problems += 1
 
     if problems:
@@ -200,7 +200,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"check_docs_secrets: {len(files)} Markdown-Datei(en) ohne Credential-Werte")
+    print(f"check_docs_secrets: {len(files)} Markdown file(s) without credential values")
     return 0
 
 

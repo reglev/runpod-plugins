@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Selbsttest für tools/check_docs_secrets.py (stdlib, kein pytest nötig)."""
+"""Self-test for tools/check_docs_secrets.py (stdlib, no pytest needed)."""
 
 import unittest
 
@@ -29,7 +29,7 @@ class PlaceholderAllowed(unittest.TestCase):
             "| Prompt-Token | 134 |",
             "tok.pad_token=tok.eos_token",
             "Output-Tokens = 128",
-            "HF_TOKEN (siehe README) wird aus der Umgebung gelesen",
+            "HF_TOKEN (see README) is read from the environment",
         ]
         for line in lines:
             with self.subTest(line=line):
