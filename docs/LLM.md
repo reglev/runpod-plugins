@@ -18,7 +18,7 @@ The example profile contains neutral values and no credentials. Before every liv
 - **On your machine:** the native `runpod-llm` binary, an OpenSSH client (`ssh -V`) and an SSH public key registered with Runpod. No local Bash, Python, Cockpit or `runpodctl` is required. The CLI uses the system `ssh` client; existing `~/.runpod/ssh/runpodctl-ssh-key` or `RunPod-Key-Go` keys are picked up automatically as identities, otherwise your normal SSH configuration or agent is used.
 - **On the pod:** a Linux container with Bash and `curl` (for the service check). Provisioning runs as a Bash script on the pod; your machine connects only via OpenSSH.
 - **Account:** your Runpod API key lives in the operating system keychain. Live commands always select the account explicitly with `--account <id>`.
-- **Building from source:** Rust 1.88 or newer and Git with SSH access to the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs). The finished CLI statically embeds these libraries.
+- **Building from source:** Rust 1.88 or newer and Git with HTTPS access (e.g. via `gh auth login`) to the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs). The finished CLI statically embeds these libraries.
 - **Gated models:** accepted license and a read-only token, for example a [Hugging Face token](https://huggingface.co/settings/tokens). Native provisioning sends no auth headers; load gated files onto the network volume before starting. See [`.env.example`](../.env.example) for local environment variables; tokens are never committed.
 
 ## Quick start
@@ -28,7 +28,7 @@ The commands below assume `runpod-llm` is installed in your `PATH`. Replace `ACC
 ### 1. Build
 
 ```bash
-git clone git@github.com:reglev/runpod-plugins.git
+git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
 cargo install --locked --path llm
 ```

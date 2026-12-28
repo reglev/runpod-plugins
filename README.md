@@ -28,10 +28,11 @@ models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 
 ## Installation
 
-Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with SSH access to
-the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository
-(for the build), and an OpenSSH client (`ssh -V`). On Windows the installed
-binaries are `runpod-llm.exe` and `runpod-comfyui.exe`.
+Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with HTTPS access
+(e.g. via `gh auth login`) to the private
+[`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository (for the
+build), and an OpenSSH client (`ssh -V`). On Windows the installed binaries are
+`runpod-llm.exe` and `runpod-comfyui.exe`.
 
 > **Note:** Both crates use `edition = "2024"`. Distribution packages are often
 > too old (e.g. Ubuntu 24.04 ships Cargo 1.75) and fail with
@@ -44,7 +45,7 @@ Clone the repository once, then install both binaries into your `PATH` with one
 shell command:
 
 ```sh
-git clone git@github.com:reglev/runpod-plugins.git
+git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
 cargo install --locked --path llm && cargo install --locked --path comfyui
 ```

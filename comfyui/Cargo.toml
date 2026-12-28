@@ -11,8 +11,8 @@ name = "runpod-comfyui"
 path = "src/main.rs"
 
 [dependencies]
-runpod-plugin-api = { git = "ssh://git@github.com/reglev/runpod-rs.git", rev = "9c46191e79cd782e5dd17f0380ce3f547d483fd4" }
-runpod-profile-cli = { git = "ssh://git@github.com/reglev/runpod-rs.git", rev = "9c46191e79cd782e5dd17f0380ce3f547d483fd4" }
+runpod-plugin-api = { git = "https://github.com/reglev/runpod-rs.git", rev = "9c46191e79cd782e5dd17f0380ce3f547d483fd4" }
+runpod-profile-cli = { git = "https://github.com/reglev/runpod-rs.git", rev = "9c46191e79cd782e5dd17f0380ce3f547d483fd4" }
 
 [dev-dependencies]
 serde_json = "1"
