@@ -33,6 +33,13 @@ the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository
 (for the build), and an OpenSSH client (`ssh -V`). On Windows the installed
 binaries are `runpod-llm.exe` and `runpod-comfyui.exe`.
 
+> **Note:** Both crates use `edition = "2024"`. Distribution packages are often
+> too old (e.g. Ubuntu 24.04 ships Cargo 1.75) and fail with
+> `feature 'edition2024' is required`. Do not add `cargo-features` as the error
+> suggests; install a current toolchain via [rustup](https://rustup.rs/)
+> instead and make sure `~/.cargo/bin` comes before `/usr/bin` in your `PATH`
+> (`cargo --version` must report 1.88 or newer).
+
 Clone the repository once, then install both binaries into your `PATH` with one
 shell command:
 
