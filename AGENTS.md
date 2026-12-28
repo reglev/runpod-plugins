@@ -1,9 +1,12 @@
 # AGENTS.md — runpod-plugins
 
-Monorepo for the Runpod LLM and ComfyUI profile plugins. The native Rust
-controllers and both profile CLIs live here; provisioning runs as a generated
-Bash script on the remote pod. Locally, only OpenSSH and the native binaries are
-needed — no local Bash, Python, `runpodctl`, `jq` or `curl` for deployments.
+Monorepo for the Runpod LLM and ComfyUI profile plugins: manifests, generic
+examples and docs. There is no Rust code here. Both plugin families are driven
+by the single CLI `rp` from `reglev/runpod-rs` (`crates/rp`, profile commands
+in `crates/profile-cli`), which detects the plugin kind from the profile keys
+below `--root`; provisioning runs as a generated Bash script on the remote pod.
+Locally, only OpenSSH and `rp` are needed — no local Bash, Python, `runpodctl`,
+`jq` or `curl` for deployments.
 
 ## Hard rules
 
@@ -29,12 +32,10 @@ needed — no local Bash, Python, `runpodctl`, `jq` or `curl` for deployments.
 
 ## Layout
 
-- `Cargo.toml` — Cargo workspace with members `llm` and `comfyui`.
 - `llm/` — LLM plugin (`runpod.llm`): `runpod-plugin.toml`, example profile
-  `example/conf/qwen38-vllm/`, provider template, Rust crate and CLI tests.
+  `example/conf/qwen38-vllm/` and provider template.
 - `comfyui/` — ComfyUI plugin (`runpod.comfyui`): `runpod-plugin.toml`, example
-  profile `example/conf/4090/` with model manifest and workflows, Rust crate
-  and CLI tests.
+  profile `example/conf/4090/` with model manifest and workflows.
 - `README.md` — shared overview, standalone setup and plugin/workspace model.
 - `docs/LLM.md`, `docs/COMFYUI.md` — detailed CLI guides per plugin.
 - `tools/` — local checks mirrored by `.github/workflows/ci.yml`.
@@ -55,21 +56,17 @@ manifest/workflows.
 ## Commands
 
 ```bash
-cargo build --release --locked
-cargo fmt --check
-cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
-(cd llm/example && ../../target/release/runpod-llm profiles list)
-(cd llm/example && ../../target/release/runpod-llm doctor)
-(cd llm/example && ../../target/release/runpod-llm start --profile qwen38-vllm --dry-run)
-(cd comfyui/example && ../../target/release/runpod-comfyui profiles list)
-(cd comfyui/example && ../../target/release/runpod-comfyui doctor)
-(cd comfyui/example && ../../target/release/runpod-comfyui start --profile 4090 --dry-run)
+cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
+(cd llm/example && rp profiles list && rp doctor && rp start --profile qwen38-vllm --dry-run)
+(cd comfyui/example && rp profiles list && rp doctor && rp start --profile 4090 --dry-run)
 ```
+
+The CLI integration tests for both example layouts live in `runpod-rs`
+(`crates/rp/tests/profile_cli.rs`), not here.
 
 ## Code conventions
 
-- Rust code, comments and commits in English; docs in English.
+- Commits and docs in English.
 - No secrets in logs, error messages, docs or configs. No shell expansion of
   config values; remote scripts are quoted safely.
 - Old shell/Python deployments do not belong on `main`; only the native Rust
@@ -88,7 +85,5 @@ secret scans. Locally:
 ./tools/check.sh
 ```
 
-Additionally run `cargo fmt --check`, `cargo test --locked` and
-`cargo clippy --locked --all-targets -- -D warnings` before every Rust commit.
 Live runs against Runpod cost money and require explicit confirmation; remove
 the pod with `stop` afterwards and keep an eye on the volume.

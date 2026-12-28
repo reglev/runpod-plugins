@@ -1,6 +1,6 @@
 # ComfyUI on Runpod — profiles and commands
 
-**Start ComfyUI on a Runpod GPU, keep models on a network volume and keep costs under control.** The native profile CLI `runpod-comfyui` creates the volume and pod, waits for ComfyUI, synchronizes models and workflows, and removes the pod when asked. It needs neither Cockpit nor local Bash, Python or `runpodctl`.
+**Start ComfyUI on a Runpod GPU, keep models on a network volume and keep costs under control.** The native profile CLI `rp` creates the volume and pod, waits for ComfyUI, synchronizes models and workflows, and removes the pod when asked. It needs neither Cockpit nor local Bash, Python or `runpodctl`.
 
 [Quick start](#quick-start) · [Profiles](#profiles) · [Commands](#commands) · [Costs and security](#costs-and-security) · [Troubleshooting](#troubleshooting)
 
@@ -15,22 +15,22 @@ The example profile contains neutral placeholder values and no credentials. Pric
 
 ## Requirements
 
-- **On your machine:** the native `runpod-comfyui` binary, an OpenSSH client (`ssh -V`) and an SSH public key registered with Runpod. No local Bash, Python, Cockpit or `runpodctl` is required. The CLI uses the system `ssh` client; existing `~/.runpod/ssh/runpodctl-ssh-key` or `RunPod-Key-Go` keys are picked up automatically as identities, otherwise your normal SSH configuration or agent is used.
+- **On your machine:** the native `rp` binary, an OpenSSH client (`ssh -V`) and an SSH public key registered with Runpod. No local Bash, Python, Cockpit or `runpodctl` is required. The CLI uses the system `ssh` client; existing `~/.runpod/ssh/runpodctl-ssh-key` or `RunPod-Key-Go` keys are picked up automatically as identities, otherwise your normal SSH configuration or agent is used.
 - **On the pod:** a Linux container with Bash. Provisioning runs as a Bash script on the pod; your machine connects only via SSH.
 - **Account:** your Runpod API key lives in the operating system keychain. Live commands always select the account explicitly with `--account <id>`.
-- **Building from source:** Rust 1.88 or newer and Git with SSH access to the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs). The finished CLI statically embeds these libraries.
+- **Installing the CLI:** Rust 1.88 or newer and Git with HTTPS access (e.g. via `gh auth login`) to the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs), which contains `rp`. The finished CLI statically embeds all libraries.
 - **Gated models:** accepted license and a read-only token, for example a [Hugging Face token](https://huggingface.co/settings/tokens) for FLUX.2 Klein 9B. Native provisioning sends no auth headers; pre-populate gated files on the network volume before starting. See [`.env.example`](../.env.example); tokens are never committed.
 
 ## Quick start
 
-The commands below assume `runpod-comfyui` is installed in your `PATH`. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. Change into the example workspace once (`cd comfyui/example`) and omit `--root`; use `--root /path/to/workspace` only when pointing at another workspace.
+The commands below assume `rp` is installed in your `PATH`. Replace `ACCOUNT_ID` and `POD_ID` with real values before live actions. Change into the example workspace once (`cd comfyui/example`) and omit `--root`; use `--root /path/to/workspace` only when pointing at another workspace.
 
-### 1. Build
+### 1. Install the CLI
 
 ```bash
-git clone git@github.com:reglev/runpod-plugins.git
+cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
+git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
-cargo install --locked --path comfyui
 ```
 
 ### 2. Store the account in the system keychain
@@ -48,9 +48,9 @@ Use the printed account ID (the `id` column, not the name `work`) for `--account
 
 ```bash
 cd comfyui/example
-runpod-comfyui profiles list
-runpod-comfyui status --profile 4090
-runpod-comfyui doctor
+rp profiles list
+rp status --profile 4090
+rp doctor
 ```
 
 `profiles list` works without network access. The **profile ID** is shown in its first column: it is the folder name under `conf/` (here `4090`). A workspace can hold multiple profiles, so commands such as `status`, `start` and `stop` require `--profile <ID>`. `doctor` checks the project directory and profile configuration (duplicate IDs, missing engine, etc.) without changing anything; check OpenSSH separately with `ssh -V`. With `--json` every command prints one machine-readable result.
@@ -61,20 +61,20 @@ runpod-comfyui doctor
 cd comfyui/example
 
 # Validate locally — no Runpod contact, account or changes:
-runpod-comfyui start --profile 4090 --dry-run
+rp start --profile 4090 --dry-run
 
 # Costly start: keychain account and explicit confirmation:
-runpod-comfyui start --profile 4090 --account ACCOUNT_ID --confirm
+rp start --profile 4090 --account ACCOUNT_ID --confirm
 
 # Get the exact pod ID for status and stop (or read it in the Runpod Console):
 rp pods list --account ACCOUNT_ID
 
 # Status: offline without further flags, live with account and pod ID:
-runpod-comfyui status --profile 4090
-runpod-comfyui status --profile 4090 --account ACCOUNT_ID --pod-id POD_ID
+rp status --profile 4090
+rp status --profile 4090 --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name required, volume and models remain:
-runpod-comfyui stop --profile 4090 --account ACCOUNT_ID --confirm \
+rp stop --profile 4090 --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name comfyui-prebuilt
 ```
 
@@ -116,20 +116,21 @@ The complete example profile lives at `comfyui/example/conf/4090/`. In a workspa
 
 | Command | Effect |
 |---|---|
-| `runpod-comfyui profiles list [--json]` | List profiles offline |
-| `runpod-comfyui doctor [--json]` | Validate project directory and profile configuration without changes |
-| `runpod-comfyui status --profile <id>` | Show profile metadata offline |
-| `runpod-comfyui status --profile <id> --account <account> --pod-id <pod-id>` | Check pod status and container uptime live; pod name must match the profile |
-| `runpod-comfyui start --profile <id> --dry-run` | Validate request locally without Runpod contact, account or changes |
-| `runpod-comfyui start --profile <id> --account <account> --confirm` | Ensure volume/pod, start ComfyUI, sync models and workflows |
-| `runpod-comfyui stop --profile <id> --account <account> --confirm --pod-id <pod-id> --pod-name <pod-name>` | Remove the exactly confirmed pod; volume and models remain |
+| `rp profiles list [--json]` | List profiles offline |
+| `rp doctor [--json]` | Validate project directory and profile configuration without changes |
+| `rp status --profile <id>` | Show profile metadata offline |
+| `rp status --profile <id> --account <account> --pod-id <pod-id>` | Check pod status and container uptime live; pod name must match the profile |
+| `rp start --profile <id> --dry-run` | Validate request locally without Runpod contact, account or changes |
+| `rp start --profile <id> --account <account> --confirm [--retry-loops <n> --retry-wait <seconds>]` | Ensure volume/pod, start ComfyUI, sync models and workflows |
+| `rp stop --profile <id> --account <account> --confirm --pod-id <pod-id> --pod-name <pod-name>` | Remove the exactly confirmed pod; volume and models remain |
 
 - `--dry-run` validates the request strictly locally (profile, configuration and required flags such as `--pod-id`/`--pod-name` for `stop`). It contacts no Runpod API, needs no account and changes nothing; it is not a live cost estimate.
 - `--account` is required for write actions and reads the key only from the system keychain. Accounts are never guessed from project files or environment variables. `--dry-run` needs no account.
+- `--retry-loops <n>` (up to 1000) repeats `start` after an explicit GPU capacity rejection, waiting `--retry-wait <seconds>` (5–3600, default 15) in between — the same loop as the Cockpit retry. On Runpod the GPU is very often unavailable in the chosen region for a short time, and a few attempts in a row usually succeed. Any other failure ends the command immediately; `Ctrl+C` cancels the wait.
 - `--confirm` explicitly confirms a write action. `stop` additionally requires the exact pod ID and exact pod name from status/Console and re-checks ID, name, volume and state.
 - The live query `status --account … --pod-id …` checks pod status and `container_running`; it does not prove that ComfyUI already answers in the container. `start` waits for service readiness.
 - `--root <path>` selects a different project directory than the current one; `--help` shows all options.
-- `repair-tunnel` and `switch-engine` are LLM profile features; ComfyUI needs no SSH tunnel and no engine switch, and those commands are rejected for ComfyUI profiles.
+- `repair-tunnel` and `switch-engine` are LLM profile features; ComfyUI needs no SSH tunnel and no engine switch, and `rp` rejects those commands in a ComfyUI workspace (`UNSUPPORTED_ACTION`).
 - ComfyUI is reachable through the Runpod proxy URL; an SSH tunnel is not required.
 
 ## Costs and security
@@ -148,7 +149,7 @@ The complete example profile lives at `comfyui/example/conf/4090/`. In a workspa
 |---|---|
 | `ssh` missing or SSH precheck fails | Install an OpenSSH client, check `ssh -V` and register the public key with your Runpod account (`doctor` checks only project and profiles) |
 | `stop` is rejected | Provide the exact `--pod-id` and `--pod-name` from `rp pods list --account <account>` or the Runpod Console; the name must match the profile |
-| GPU unavailable | Try another profile or `CLOUD_TYPE=COMMUNITY`; the volume is bound to `EU-RO-1`. `stockStatus: Low` is unreliable |
+| GPU unavailable | Retry automatically with `start --retry-loops 60` (usually a short, temporary shortage), try another profile or `CLOUD_TYPE=COMMUNITY`; the volume is bound to `EU-RO-1`. `stockStatus: Low` is unreliable |
 | First start takes long | Models are downloaded to the volume; watch progress and logs in the terminal and check model size and volume capacity |
 | Volume full | Check usage, remove unneeded models from the profile manifest or grow the volume in the Console; changing regions requires a new volume |
 | FLUX.2: 401/403 or gated | Accept the license on Hugging Face and pre-populate the network volume; native provisioning sends no auth headers |
@@ -161,4 +162,4 @@ The complete example profile lives at `comfyui/example/conf/4090/`. In a workspa
 - [Runpod Console](https://console.runpod.io/) · [Runpod documentation](https://docs.runpod.io/) · [Runpod API keys](https://console.runpod.io/user/credentials)
 - [Hugging Face tokens](https://huggingface.co/settings/tokens) · [FLUX.2 Klein 9B fp8](https://huggingface.co/black-forest-labs/FLUX.2-klein-9b-fp8) · [Civitai API keys](https://civitai.com/user/account)
 - [ComfyUI API keys](https://platform.comfy.org/profile/api-keys) · [MiniMax H3 in ComfyUI](https://docs.comfy.org/tutorials/video/minimax/minimax-h3)
-- [LLM guide](LLM.md) · Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · Shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)
+- [LLM guide](LLM.md) · Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · CLI `rp` and shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)

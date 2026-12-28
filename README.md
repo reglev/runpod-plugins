@@ -1,59 +1,58 @@
 # Runpod Plugins — native LLM and ComfyUI profiles for Runpod
 
-This repository bundles two Runpod profile plugins under one roof: the native
-Rust controllers, one generic example per plugin, shared documentation and shared
+This repository bundles two Runpod profile plugins under one roof: the plugin
+manifests, one generic example per plugin, shared documentation and shared
 maintenance tooling. Personal profiles belong in your own workspace or private
 repository, never here.
 
-Both plugins are fully usable standalone through their native command-line
-binaries. [Runpod Cockpit](https://github.com/reglev/runpod-cockpit) is a
-separate desktop GUI project that can discover and manage the same plugin
-folders and workspaces; using Cockpit is optional.
+Both plugins are driven by the single native CLI `rp` from
+[`reglev/runpod-rs`](https://github.com/reglev/runpod-rs); it detects from a
+workspace's profiles whether it is an LLM or a ComfyUI project.
+[Runpod Cockpit](https://github.com/reglev/runpod-cockpit) is a separate
+desktop GUI project that can discover and manage the same plugin folders and
+workspaces; using Cockpit is optional.
 
 [Installation](#installation) · [Dry-run examples](#dry-run-examples) · [vLLM setup](#vllm-setup-llm-plugin) · [ComfyUI setup](#comfyui-setup-comfyui-plugin) · [Cockpit workspaces](#using-runpod-cockpit) · [Live start and stop](#live-start-and-stop) · [LLM guide](docs/LLM.md) · [ComfyUI guide](docs/COMFYUI.md)
 
 ## Plugins
 
-| Folder | Plugin ID | CLI binary | Generic example | Purpose |
-|---|---|---|---|---|
-| `llm/` | `runpod.llm` | `runpod-llm` | `qwen38-vllm` — vLLM serving `nvidia/Qwen3.8-Flash-Next-NVFP4` on RTX PRO 6000 Blackwell 96 GB, 160 GB volume | Local OpenAI-compatible LLMs with Ollama, llama.cpp, Strata or vLLM profiles |
-| `comfyui/` | `runpod.comfyui` | `runpod-comfyui` | `4090` — RTX 4090 24 GB, FLUX.2 Klein, Z-Image Turbo, MiniMax H3, 100 GB volume | ComfyUI images and short videos with audio |
+| Folder | Plugin ID | Generic example | Purpose |
+|---|---|---|---|
+| `llm/` | `runpod.llm` | `qwen38-vllm` — vLLM serving `nvidia/Qwen3.8-Flash-Next-NVFP4` on RTX PRO 6000 Blackwell 96 GB, 160 GB volume | Local OpenAI-compatible LLMs with Ollama, llama.cpp, Strata or vLLM profiles |
+| `comfyui/` | `runpod.comfyui` | `4090` — RTX 4090 24 GB, FLUX.2 Klein, Z-Image Turbo, MiniMax H3, 100 GB volume | ComfyUI images and short videos with audio |
 
-Each plugin folder contains its own `runpod-plugin.toml`, the Rust crate for its
-CLI, and a complete, immediately usable example profile workspace under
-`example/conf/` (`llm/example/conf/qwen38-vllm/`,
+Each plugin folder contains its own `runpod-plugin.toml` and a complete,
+immediately usable example profile workspace under `example/conf/` (`llm/example/conf/qwen38-vllm/`,
 `comfyui/example/conf/4090/`). The examples contain neutral values and no
 credentials. Before every live start, verify GPU, location, volume name and
 models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 
 ## Installation
 
-Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with SSH access to
-the private [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository
-(for the build), and an OpenSSH client (`ssh -V`). On Windows the installed
-binaries are `runpod-llm.exe` and `runpod-comfyui.exe`.
+This repository contains no code to build. The CLI `rp` lives in the private
+[`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository.
+Requirements: [Rust](https://rustup.rs/) 1.88 or newer, Git with HTTPS access
+(e.g. via `gh auth login`) to that repository, and an OpenSSH client
+(`ssh -V`). On Windows the installed binary is `rp.exe`.
 
-> **Note:** Both crates use `edition = "2024"`. Distribution packages are often
+> **Note:** The crates use `edition = "2024"`. Distribution packages are often
 > too old (e.g. Ubuntu 24.04 ships Cargo 1.75) and fail with
 > `feature 'edition2024' is required`. Do not add `cargo-features` as the error
 > suggests; install a current toolchain via [rustup](https://rustup.rs/)
 > instead and make sure `~/.cargo/bin` comes before `/usr/bin` in your `PATH`
 > (`cargo --version` must report 1.88 or newer).
 
-Clone the repository once, then install both binaries into your `PATH` with one
-shell command:
+Install `rp` into your `PATH` and clone this repository for the examples:
 
 ```sh
-git clone git@github.com:reglev/runpod-plugins.git
+cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
+git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
-cargo install --locked --path llm && cargo install --locked --path comfyui
 ```
 
-Afterwards you can call `runpod-llm` and `runpod-comfyui` directly from any
-directory without keeping the clone around. Each
-`cargo install --locked --path <plugin>` call installs into Cargo's
-`~/.cargo/bin` (add `--root ~/.local` to each install to put the binaries into
-`~/.local/bin` instead); whichever folder you use must be in your `PATH`.
+`cargo install` puts `rp` into Cargo's `~/.cargo/bin` (add `--root ~/.local`
+to put it into `~/.local/bin` instead); whichever folder you use must be in
+your `PATH`.
 
 ## Dry-run examples
 
@@ -64,19 +63,19 @@ so the current directory is the project root:
 ```sh
 # LLM example
 cd llm/example
-runpod-llm profiles list
-runpod-llm status --profile qwen38-vllm
-runpod-llm doctor
-runpod-llm start --profile qwen38-vllm --dry-run
+rp profiles list
+rp status --profile qwen38-vllm
+rp doctor
+rp start --profile qwen38-vllm --dry-run
 ```
 
 ```sh
 # ComfyUI example (again from the repository root)
 cd comfyui/example
-runpod-comfyui profiles list
-runpod-comfyui status --profile 4090
-runpod-comfyui doctor
-runpod-comfyui start --profile 4090 --dry-run
+rp profiles list
+rp status --profile 4090
+rp doctor
+rp start --profile 4090 --dry-run
 ```
 
 A workspace can contain multiple profiles, so profile commands select one with
@@ -84,14 +83,12 @@ A workspace can contain multiple profiles, so profile commands select one with
 folder name under `conf/` (here `qwen38-vllm` or `4090`), or `@root` for a root
 `config.env`.
 
-Without `--root`, the CLIs use the current directory as workspace root; pass
-`--root <path>` only when you want to point at a different workspace. The dry
-run checks profile syntax and required settings only; it does not contact Runpod
-and is not a live cost estimate.
-
-**Why two?** Both binaries are thin wrappers around the same native controller;
-they stay separate because Cockpit manages `runpod.llm` and `runpod.comfyui` as
-distinct plugin families with different capabilities and profile formats.
+Without `--root`, `rp` uses the current directory as workspace root; pass
+`--root <path>` only when you want to point at a different workspace. `rp
+describe` shows which plugin family was detected (`runpod.llm` or
+`runpod.comfyui`) and its capabilities; a workspace must not mix LLM and
+ComfyUI profiles. The dry run checks profile syntax and required settings
+only; it does not contact Runpod and is not a live cost estimate.
 
 ## vLLM setup (LLM plugin)
 
@@ -122,10 +119,10 @@ into the workspace once and omit `--root`:
 
 ```sh
 cd ~/Projects/runpod/llm
-runpod-llm profiles list
-runpod-llm status --profile qwen38-vllm
-runpod-llm doctor
-runpod-llm start --profile qwen38-vllm --dry-run
+rp profiles list
+rp status --profile qwen38-vllm
+rp doctor
+rp start --profile qwen38-vllm --dry-run
 ```
 
 Optionally rename `~/Projects/runpod/llm/conf/qwen38-vllm/` to your own profile
@@ -178,7 +175,7 @@ working profile:
   `z-image-turbo-txt2img.json`.
 
 You can use that example directly from the checkout (`cd comfyui/example`,
-then `runpod-comfyui ... --profile 4090`), or copy it into your own workspace so
+then `rp ... --profile 4090`), or copy it into your own workspace so
 you can edit it freely:
 
 ```sh
@@ -192,10 +189,10 @@ The workspace now contains `conf/4090/` with `config.env`, `models.txt` and
 
 ```sh
 cd ~/Projects/runpod/comfyui
-runpod-comfyui profiles list
-runpod-comfyui status --profile 4090
-runpod-comfyui doctor
-runpod-comfyui start --profile 4090 --dry-run
+rp profiles list
+rp status --profile 4090
+rp doctor
+rp start --profile 4090 --dry-run
 ```
 
 Optionally rename `~/Projects/runpod/comfyui/conf/4090/` to your own profile name
@@ -252,28 +249,37 @@ profile.
    below with the real ID. **Starting a pod costs money**, including time spent
    downloading models.
 3. Run the dry run first, then start and stop explicitly (the same commands work
-   for `runpod-comfyui` and its profiles):
+   in a ComfyUI workspace with its profiles):
 
 ```sh
 cd ~/Projects/runpod/llm
 
 # Local validation only — no Runpod contact, account or changes:
-runpod-llm start --profile qwen38-vllm --dry-run
+rp start --profile qwen38-vllm --dry-run
 
 # Costly start: keychain account plus explicit confirmation:
-runpod-llm start --profile qwen38-vllm --account ACCOUNT_ID --confirm
+rp start --profile qwen38-vllm --account ACCOUNT_ID --confirm
+
+# Same, but keep retrying while the GPU is sold out (60 × every 15 s):
+rp start --profile qwen38-vllm --account ACCOUNT_ID --confirm --retry-loops 60
 
 # Get the exact pod ID:
 rp pods list --account ACCOUNT_ID
 
 # Check status (offline without account/pod ID, live with both):
-runpod-llm status --profile qwen38-vllm
-runpod-llm status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
+rp status --profile qwen38-vllm
+rp status --profile qwen38-vllm --account ACCOUNT_ID --pod-id POD_ID
 
 # Remove the pod: exact ID and name are required; the network volume stays:
-runpod-llm stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
+rp stop --profile qwen38-vllm --account ACCOUNT_ID --confirm \
   --pod-id POD_ID --pod-name POD_NAME
 ```
+
+On Runpod the chosen GPU is very often not available in the selected region
+at that moment. This is usually a short, temporary state, and several attempts
+in a row typically succeed — that is what `--retry-loops` is for. It repeats
+`start` only after an explicit GPU capacity rejection, `--retry-wait` (default
+15 s) apart; any other failure ends the command immediately.
 
 `COST_GUARD_HOURS` schedules a provider-side stop when a pod is created or a
 stopped pod is resumed; it is **not** a deletion. Pods and volumes are never
@@ -295,4 +301,4 @@ model licenses before production use.
 - [ComfyUI profiles and commands](docs/COMFYUI.md) — models, workflows, first
   start, costs and troubleshooting.
 - [Runpod Console](https://console.runpod.io/) · [Runpod documentation](https://docs.runpod.io/) · [Runpod API keys](https://console.runpod.io/user/credentials)
-- Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · Shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)
+- Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · CLI `rp` and shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)
