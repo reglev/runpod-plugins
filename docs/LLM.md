@@ -27,8 +27,10 @@ The commands below assume `rp` is installed in your `PATH`. Replace `ACCOUNT_ID`
 
 ### 1. Install the CLI
 
+Prebuilt `rp` binaries come from the [runpod-rs releases](https://github.com/reglev/runpod-rs/releases/latest); the installer puts `rp` into `~/.cargo/bin` (Windows: see the [runpod-rs README](https://github.com/reglev/runpod-rs#install-rp) for the PowerShell variant and manual downloads).
+
 ```bash
-cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/reglev/runpod-rs/releases/latest/download/rp-installer.sh | sh
 git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
 ```

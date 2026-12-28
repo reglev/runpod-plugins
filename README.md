@@ -30,28 +30,32 @@ models, and compare prices in the [Runpod Console](https://console.runpod.io/).
 ## Installation
 
 This repository contains no code to build. The CLI `rp` lives in the
-[`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository.
-Requirements: [Rust](https://rustup.rs/) 1.95 or newer, Git, and an OpenSSH
-client (`ssh -V`). On Windows the installed binary is `rp.exe`.
+[`reglev/runpod-rs`](https://github.com/reglev/runpod-rs) repository and ships
+as prebuilt binaries for Linux, macOS and Windows. Requirements: Git and an
+OpenSSH client (`ssh -V`). On Windows the installed binary is `rp.exe`.
 
-> **Note:** The crates use `edition = "2024"`. Distribution packages are often
-> too old (e.g. Ubuntu 24.04 ships Cargo 1.75) and fail with
-> `feature 'edition2024' is required`. Do not add `cargo-features` as the error
-> suggests; install a current toolchain via [rustup](https://rustup.rs/)
-> instead and make sure `~/.cargo/bin` comes before `/usr/bin` in your `PATH`
-> (`cargo --version` must report 1.95 or newer).
-
-Install `rp` into your `PATH` and clone this repository for the examples:
+Install `rp` with the release installer (it puts `rp` into `~/.cargo/bin`,
+no Rust toolchain needed) and clone this repository for the examples:
 
 ```sh
-cargo install --locked --git https://github.com/reglev/runpod-rs.git rp
+# Linux and macOS
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/reglev/runpod-rs/releases/latest/download/rp-installer.sh | sh
 git clone https://github.com/reglev/runpod-plugins.git
 cd runpod-plugins
 ```
 
-`cargo install` puts `rp` into Cargo's `~/.cargo/bin` (add `--root ~/.local`
-to put it into `~/.local/bin` instead); whichever folder you use must be in
-your `PATH`.
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/reglev/runpod-rs/releases/latest/download/rp-installer.ps1 | iex"
+git clone https://github.com/reglev/runpod-plugins.git
+cd runpod-plugins
+```
+
+Manual downloads, checksums, the note on unsigned binaries and building from
+source (`cargo install --locked --git https://github.com/reglev/runpod-rs.git rp`,
+Rust 1.95 or newer) are described in the
+[runpod-rs README](https://github.com/reglev/runpod-rs#install-rp). Whichever
+folder holds `rp` must be in your `PATH`.
 
 ## Dry-run examples
 
