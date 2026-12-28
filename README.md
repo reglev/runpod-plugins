@@ -330,3 +330,7 @@ example workspaces on Linux, Windows and macOS.
   start, costs and troubleshooting.
 - [Runpod Console](https://console.runpod.io/) · [Runpod documentation](https://docs.runpod.io/) · [Runpod API keys](https://console.runpod.io/user/credentials)
 - Desktop UI: [`reglev/runpod-cockpit`](https://github.com/reglev/runpod-cockpit) · CLI `rp` and shared Rust libraries: [`reglev/runpod-rs`](https://github.com/reglev/runpod-rs)
+
+## License
+
+[MIT](LICENSE).
