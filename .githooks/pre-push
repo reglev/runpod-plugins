@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Pre-Push: prüft lokal, was die CI blockierend prüft — damit der Push meist
-# schon sauber ist. Fehlende Werkzeuge (shfmt, shellcheck, gitleaks) werden
-# übersprungen; die CI prüft sie in jedem Fall.
+# Pre-push: runs locally what the CI checks blockingly, so a push is usually
+# clean already. Missing tools (shfmt, shellcheck, gitleaks) are skipped; the
+# CI checks them in any case. The required gitleaks run happens in pre-commit.
 #
-# Aktivieren:  tools/install-git-hooks.sh
-# Umgehen:     git push --no-verify
+# Activate:  tools/install-git-hooks.sh
+# Bypass:    git push --no-verify
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"

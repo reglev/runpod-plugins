@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Aktiviert die versionierten Git-Hooks aus .githooks/ (idempotent).
+# Activates the versioned Git hooks from .githooks/ (idempotent).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
-chmod +x .githooks/pre-push
+chmod +x .githooks/pre-commit .githooks/pre-push
 git config --local core.hooksPath .githooks
 
-echo "Git-Hooks aktiv: core.hooksPath=$(git config --local core.hooksPath)"
-echo "Der pre-push-Hook prüft Syntax, Doku, Selbsttests sowie — falls installiert —"
-echo "shfmt, ShellCheck und gitleaks. Umgehen mit: git push --no-verify"
+echo "Git hooks active: core.hooksPath=$(git config --local core.hooksPath)"
+echo "pre-commit: secret-like files, gitleaks on the staged changes (required), docs check."
+echo "pre-push:   syntax, docs, self-tests and, if installed, shfmt, ShellCheck and gitleaks."
+echo "Bypass: git commit/push --no-verify"
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks is missing: https://github.com/gitleaks/gitleaks/releases (required by pre-commit)." >&2
+fi
